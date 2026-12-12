@@ -184,6 +184,7 @@ func scanProjects(root string) ([]scan.Project, error) {
 		return nil, err
 	}
 	projects := make([]scan.Project, 0)
+	seen := make(map[string]struct{})
 	for _, path := range paths {
 		found, err := scan.Scan(path)
 		if err != nil {
@@ -192,6 +193,8 @@ func scanProjects(root string) ([]scan.Project, error) {
 		for _, project := range found {
 			project.Path = filepath.Join(path, project.Path)
 			project.Manifest = filepath.Join(path, project.Manifest)
+			if _, duplicate := seen[project.Manifest]; duplicate { continue }
+			seen[project.Manifest] = struct{}{}
 			projects = append(projects, project)
 		}
 	}
