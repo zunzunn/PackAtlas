@@ -44,7 +44,7 @@ packatlas remove npm typescript ~/code
 packatlas remove npm typescript ~/code --yes
 ```
 
-Installed package discovery supports global npm packages, Python `pip` and `pipx`, Cargo installs, RubyGems, and global Composer packages when their CLIs are available. The `remove` command previews a native uninstall command and displays references found in the directory you scanned. It runs the command only with `--yes`, and refuses removal when it finds a reference. An empty reference list does not prove a package is unused: projects outside the scanned directory and dynamic imports may still need it.
+Installed package discovery supports npm, pnpm, Yarn Classic, Python `pip` and `pipx`, Cargo, RubyGems, global Composer packages, and Homebrew formulae and casks when their CLIs are available. The `remove` command previews a native uninstall command and displays references found in the directory you scanned. It runs the command only with `--yes`, and refuses removal when it finds a reference. An empty reference list does not prove a package is unused: projects outside the scanned directory and dynamic imports may still need it. For `pip`, PackAtlas inspects the `python3` interpreter on your path, which may be a virtual environment.
 
 ## Manage environment profiles
 
