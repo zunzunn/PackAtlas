@@ -32,9 +32,11 @@ The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`
 packatlas installed
 packatlas installed --json
 packatlas remove npm typescript ~/code
+# After reviewing the result:
+packatlas remove npm typescript ~/code --yes
 ```
 
-Installed package discovery supports global npm packages, Python `pip` and `pipx`, Cargo installs, RubyGems, and global Composer packages when their CLIs are available. The `remove` command **only previews** a native uninstall command and displays references found in the directory you scanned. It does not uninstall anything. An empty reference list does not prove a package is unused: projects outside the scanned directory and dynamic imports may still need it.
+Installed package discovery supports global npm packages, Python `pip` and `pipx`, Cargo installs, RubyGems, and global Composer packages when their CLIs are available. The `remove` command previews a native uninstall command and displays references found in the directory you scanned. It runs the command only with `--yes`, and refuses removal when it finds a reference. An empty reference list does not prove a package is unused: projects outside the scanned directory and dynamic imports may still need it.
 
 ## Manage environment profiles
 

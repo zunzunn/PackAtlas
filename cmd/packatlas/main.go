@@ -50,7 +50,7 @@ Usage:
   packatlas find <package> [directory]  Show projects using a package
   packatlas env help                    Manage local environment profiles
   packatlas installed [--json]          List globally installed packages
-  packatlas remove <manager> <name> [directory]  Preview safe removal
+  packatlas remove <manager> <name> [directory] [--yes]  Preview or run removal
   packatlas version                     Show version
 `)
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 
@@ -16,7 +17,7 @@ func installedCommand(args []string) int {
 	if len(args) > 1 || len(args) == 1 && args[0] != "--json" {
 		return fail(fmt.Errorf("usage: packatlas installed [--json]"))
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	result := inventory.List(ctx)
 	if len(args) == 1 {
@@ -34,14 +35,26 @@ func installedCommand(args []string) int {
 }
 
 func removeCommand(args []string) int {
-	if len(args) < 2 || len(args) > 3 {
-		return fail(fmt.Errorf("usage: packatlas remove <manager> <name> [directory]"))
+	if len(args) < 2 || len(args) > 4 {
+		return fail(fmt.Errorf("usage: packatlas remove <manager> <name> [directory] [--yes]"))
 	}
 	root := "."
-	if len(args) == 3 {
-		root = args[2]
+	execute := false
+	seenRoot := false
+	for _, arg := range args[2:] {
+		if arg == "--yes" {
+			execute = true
+			continue
+		}
+		if strings.HasPrefix(arg, "-") || seenRoot {
+			return fail(fmt.Errorf("invalid remove argument: %s", arg))
+		}
+		root, seenRoot = arg, true
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	if execute && !seenRoot {
+		return fail(fmt.Errorf("specify a directory to scan before using --yes"))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	result := inventory.List(ctx)
 	var target *inventory.Package
@@ -86,6 +99,17 @@ func removeCommand(args []string) int {
 	if plan.Reason != "" {
 		fmt.Println(plan.Reason)
 	}
-	fmt.Println("No package was removed.")
+	if !execute {
+		fmt.Println("No package was removed. Pass --yes to run the suggested command.")
+		return 0
+	}
+	if !plan.SafeToSuggest {
+		return fail(fmt.Errorf("refusing to remove a package referenced by scanned projects"))
+	}
+	cmd := exec.Command(plan.Command[0], plan.Command[1:]...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fail(err)
+	}
 	return 0
 }
