@@ -55,6 +55,7 @@ func TestParsers(t *testing.T) {
 		{"npm", parseNPM, `{"dependencies":{"@scope/cli":{"version":"1.2.3"}}}`, Package{Manager: "npm", Name: "@scope/cli", Version: "1.2.3", Scope: "global"}},
 		{"pip", parsePIP, `[{"name":"requests","version":"2.32.0"}]`, Package{Manager: "pip", Name: "requests", Version: "2.32.0", Scope: "python3"}},
 		{"pipx", parsePIPX, `{"venvs":{"black":{"metadata":{"main_package":{"package":"black","package_version":"25.1"}}}}}`, Package{Manager: "pipx", Name: "black", Version: "25.1", Scope: "isolated"}},
+		{"uv", parseUVTools, "black v26.3.1\n- black\n- blackd\n", Package{Manager: "uv", Name: "black", Version: "26.3.1", Scope: "isolated"}},
 		{"cargo", parseCargo, "ripgrep v14.1.0:\n    rg\n", Package{Manager: "cargo", Name: "ripgrep", Version: "14.1.0", Scope: "global"}},
 		{"gem", parseGem, "rake (13.2.1)\n", Package{Manager: "gem", Name: "rake", Version: "13.2.1", Scope: "local"}},
 		{"composer", parseComposer, `{"installed":[{"name":"phpunit/phpunit","version":"11.0"}]}`, Package{Manager: "composer", Name: "phpunit/phpunit", Version: "11.0", Scope: "global"}},
@@ -86,7 +87,7 @@ func TestListPartialResultsAndOrder(t *testing.T) {
 	if len(got.Packages) != 4 {
 		t.Fatalf("packages: %#v", got.Packages)
 	}
-	if len(got.Warnings) != 7 || got.Warnings[0].Manager != "pipx" {
+	if len(got.Warnings) != 8 || got.Warnings[0].Manager != "pipx" {
 		t.Fatalf("warnings: %#v", got.Warnings)
 	}
 	names := []string{}
@@ -123,6 +124,19 @@ func TestPlanRemovalNormalizesPythonPackageNames(t *testing.T) {
 	}
 	if plan.SafeToSuggest || !reflect.DeepEqual(plan.UsedBy, []string{"demo"}) {
 		t.Fatalf("plan=%#v", plan)
+	}
+}
+
+func TestUVToolRemovalPlan(t *testing.T) {
+	plan, err := PlanRemoval(Package{Manager: "uv", Name: "my_pkg"}, []Usage{{Ecosystem: "python", Name: "my-pkg", Project: "demo"}})
+	if err != nil || plan.SafeToSuggest || !reflect.DeepEqual(plan.Command, []string{"uv", "tool", "uninstall", "my_pkg"}) {
+		t.Fatalf("plan=%#v, err=%v", plan, err)
+	}
+}
+
+func TestUVToolRejectsUnrecognizedOutput(t *testing.T) {
+	if _, err := parseUVTools([]byte("this is not uv output\n")); err == nil {
+		t.Fatal("expected parse error")
 	}
 }
 

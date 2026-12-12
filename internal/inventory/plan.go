@@ -53,6 +53,8 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 		plan.Command = []string{"python3", "-m", "pip", "uninstall", pkg.Name}
 	case "pipx":
 		plan.Command = []string{"pipx", "uninstall", pkg.Name}
+	case "uv":
+		plan.Command = []string{"uv", "tool", "uninstall", pkg.Name}
 	case "cargo":
 		plan.Command = []string{"cargo", "uninstall", pkg.Name}
 	case "gem":
@@ -74,7 +76,7 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 var pythonNameSeparator = regexp.MustCompile(`[-_.]+`)
 
 func samePackageName(manager, left, right string) bool {
-	if manager == "pip" || manager == "pipx" {
+	if manager == "pip" || manager == "pipx" || manager == "uv" {
 		return pythonNameSeparator.ReplaceAllString(strings.ToLower(left), "-") == pythonNameSeparator.ReplaceAllString(strings.ToLower(right), "-")
 	}
 	return strings.EqualFold(left, right)
@@ -84,7 +86,7 @@ func sameEcosystem(manager, ecosystem string) bool {
 	switch manager {
 	case "npm", "pnpm", "yarn":
 		return ecosystem == "npm" || ecosystem == "node"
-	case "pip", "pipx":
+	case "pip", "pipx", "uv":
 		return ecosystem == "python" || ecosystem == "pip"
 	case "cargo":
 		return ecosystem == "rust" || ecosystem == "cargo"

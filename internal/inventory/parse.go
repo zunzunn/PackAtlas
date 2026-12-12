@@ -192,3 +192,25 @@ func parseBrew(data []byte, manager string) ([]Package, error) {
 	}
 	return packages, scanner.Err()
 }
+
+// parseUVTools reads the text format of `uv tool list`. Executable names on
+// indented `- command` lines are not packages and are deliberately ignored.
+func parseUVTools(data []byte) ([]Package, error) {
+	packages := []Package{}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		line := scanner.Text()
+		if line == "" || strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "-") {
+			continue
+		}
+		if line == "No tools installed" {
+			continue
+		}
+		name, version, ok := strings.Cut(line, " v")
+		if !ok || name == "" || strings.TrimSpace(version) == "" {
+			return nil, fmt.Errorf("unrecognized uv tool entry: %q", line)
+		}
+		packages = append(packages, Package{Manager: "uv", Name: name, Version: strings.TrimSpace(version), Scope: "isolated"})
+	}
+	return packages, scanner.Err()
+}
