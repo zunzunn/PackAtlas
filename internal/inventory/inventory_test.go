@@ -14,6 +14,25 @@ type fakeRunner struct {
 	failures map[string]error
 }
 
+type slowRunner struct{}
+
+func (slowRunner) Run(ctx context.Context, _ string, _ ...string) ([]byte, error) {
+	select {
+	case <-time.After(100 * time.Millisecond):
+		return nil, errors.New("unavailable")
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func TestListRunsProbesConcurrently(t *testing.T) {
+	start := time.Now()
+	Inspector{Runner: slowRunner{}, Timeout: time.Second}.List(context.Background())
+	if elapsed := time.Since(start); elapsed > 500*time.Millisecond {
+		t.Fatalf("independent probes took %v; expected concurrent discovery", elapsed)
+	}
+}
+
 func (f fakeRunner) Run(_ context.Context, name string, args ...string) ([]byte, error) {
 	key := name + " " + strings.Join(args, " ")
 	if err := f.failures[key]; err != nil {
