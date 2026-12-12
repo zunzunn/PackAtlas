@@ -129,7 +129,13 @@ func listNPM(project, dir string) ([]Package, error) {
 }
 
 func npmPackage(project, path string) (Package, bool, error) {
-	data, err := os.ReadFile(filepath.Join(path, "package.json"))
+	manifest := filepath.Join(path, "package.json")
+	if linked, err := isSymlink(manifest); err != nil {
+		return Package{}, false, err
+	} else if linked {
+		return Package{}, false, nil
+	}
+	data, err := os.ReadFile(manifest)
 	if errors.Is(err, os.ErrNotExist) {
 		return Package{}, false, nil
 	}
@@ -208,7 +214,13 @@ func sitePackages(project, site string) ([]Package, error) {
 		if !entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(entry.Name(), ".dist-info") {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(site, entry.Name(), "METADATA"))
+		metadata := filepath.Join(site, entry.Name(), "METADATA")
+		if linked, err := isSymlink(metadata); err != nil {
+			return nil, err
+		} else if linked {
+			continue
+		}
+		data, err := os.ReadFile(metadata)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
