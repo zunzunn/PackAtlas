@@ -44,6 +44,7 @@ Installed package discovery supports global npm packages, Python `pip` and `pipx
 ```sh
 packatlas env create my-app
 packatlas env clone my-app my-app-staging
+packatlas env diff my-app my-app-staging
 packatlas env path
 printf '%s' 'postgres://localhost/app' | packatlas env set my-app DATABASE_URL --stdin
 packatlas env keys my-app
@@ -52,7 +53,7 @@ packatlas env run my-app -- go test ./...
 packatlas env export my-app --to .env
 ```
 
-`env set` reads values from standard input so they do not appear as command arguments in shell history. `env keys` lists names without values. `env get` and `env export` deliberately print values, so use them with care. `env import my-app .env` adds keys from an existing dotenv file without replacing existing keys. `env delete my-app --yes` removes a profile.
+`env set` reads values from standard input so they do not appear as command arguments in shell history. `env keys` and `env diff` show names and statuses without values. `env get` and `env export` deliberately print values, so use them with care. `env import my-app .env` adds keys from an existing dotenv file without replacing existing keys. `env delete my-app --yes` removes a profile.
 
 Profiles live in your user configuration directory under `packatlas/envs`, with a private directory and owner-only files. **Values are stored as plaintext, not encrypted.** Use your operating system's disk encryption and avoid storing high-value production credentials here. Exports created with `--to` refuse to overwrite existing files.
 

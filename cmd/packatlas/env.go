@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"github.com/zunzunn/PackAtlas/internal/envs"
@@ -48,6 +49,11 @@ func envCommand(args []string) int {
 			return envUsageError()
 		}
 		return envResult(store.Clone(args[1], args[2]))
+	case "diff":
+		if len(args) != 3 {
+			return envUsageError()
+		}
+		return envDiff(store, args[1], args[2])
 	case "keys":
 		if len(args) != 2 {
 			return envUsageError()
@@ -167,6 +173,50 @@ func envResult(err error) int {
 	}
 	return 0
 }
+
+func envDiff(store envs.Store, left, right string) int {
+	leftKeys, err := store.Keys(left)
+	if err != nil {
+		return fail(err)
+	}
+	rightKeys, err := store.Keys(right)
+	if err != nil {
+		return fail(err)
+	}
+	keys := make(map[string]struct{}, len(leftKeys)+len(rightKeys))
+	for _, key := range leftKeys {
+		keys[key] = struct{}{}
+	}
+	for _, key := range rightKeys {
+		keys[key] = struct{}{}
+	}
+	ordered := make([]string, 0, len(keys))
+	for key := range keys {
+		ordered = append(ordered, key)
+	}
+	slices.Sort(ordered)
+	for _, key := range ordered {
+		leftValue, leftOK, err := store.Get(left, key)
+		if err != nil {
+			return fail(err)
+		}
+		rightValue, rightOK, err := store.Get(right, key)
+		if err != nil {
+			return fail(err)
+		}
+		status := "same"
+		switch {
+		case !leftOK:
+			status = "only in " + right
+		case !rightOK:
+			status = "only in " + left
+		case leftValue != rightValue:
+			status = "different"
+		}
+		fmt.Printf("%-32s %s\n", key, status)
+	}
+	return 0
+}
 func envUsageError() int { envUsage(); return 2 }
 func envUsage() {
 	fmt.Print(`Usage:
@@ -174,6 +224,7 @@ func envUsage() {
   packatlas env list
   packatlas env create <profile>
   packatlas env clone <source> <new-profile>
+  packatlas env diff <profile> <profile>
   packatlas env keys <profile>
   packatlas env set <profile> <KEY> --stdin
   packatlas env get <profile> <KEY>
