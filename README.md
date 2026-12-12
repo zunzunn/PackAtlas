@@ -44,12 +44,15 @@ packatlas installed
 packatlas installed --json
 packatlas local ~/code
 packatlas local --all --json
+packatlas local remove npm react ~/code/my-app
 packatlas remove npm typescript ~/code
 # After reviewing the result:
 packatlas remove npm typescript ~/code --yes
 ```
 
 `installed` checks npm, pnpm, Yarn Classic, Python `pip` and `pipx`, Cargo, RubyGems, global Composer packages, and Homebrew formulae and casks when their CLIs are available. `local` reads actual top-level packages from Node `node_modules` and Python `.venv` or `venv` directories. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
+
+`local remove` previews a package manager command for a directly declared, locally installed package. It detects pnpm and Yarn lockfiles for Node projects and uses the virtual environment's Python for Python projects. Add `--yes` to run it. For Python, uninstalling the package does not edit `requirements.txt` or `pyproject.toml`.
 
 The `remove` command previews a native uninstall command and displays references found in the directory you scanned. It runs the command only with `--yes`, and refuses removal when it finds a reference. An empty reference list does not prove a package is unused: projects outside the scanned directory and dynamic imports may still need it. For `pip`, PackAtlas inspects the `python3` interpreter on your path, which may be a virtual environment.
 

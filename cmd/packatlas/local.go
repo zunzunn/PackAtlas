@@ -13,6 +13,9 @@ import (
 )
 
 func localCommand(args []string) int {
+	if len(args) > 0 && args[0] == "remove" {
+		return localRemoveCommand(args[1:])
+	}
 	root, jsonOutput, err := scanArgs(args)
 	if err != nil {
 		return fail(err)

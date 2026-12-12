@@ -64,6 +64,7 @@ Usage:
   packatlas env help                    Manage local environment profiles
   packatlas installed [--json]          List globally installed packages
   packatlas local [directory|--all] [--json]  List project-local installations
+  packatlas local remove <npm|python> <package> <project-dir> [--yes]
   packatlas remove <manager> <name> [directory] [--yes]  Preview or run removal
   packatlas version                     Show version
 `)
