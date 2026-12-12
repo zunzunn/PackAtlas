@@ -214,3 +214,17 @@ func parseUVTools(data []byte) ([]Package, error) {
 	}
 	return packages, scanner.Err()
 }
+
+// parseDotnetTools reads the tabular output of `dotnet tool list --global`.
+func parseDotnetTools(data []byte) ([]Package, error) {
+	packages := []Package{}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) < 3 || strings.EqualFold(fields[0], "Package") || strings.HasPrefix(fields[0], "-") {
+			continue
+		}
+		packages = append(packages, Package{Manager: "dotnet", Name: fields[0], Version: fields[1], Scope: "global"})
+	}
+	return packages, scanner.Err()
+}

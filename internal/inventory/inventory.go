@@ -70,6 +70,7 @@ func (i Inspector) List(ctx context.Context) Result {
 		{"pip", "python3", []string{"-m", "pip", "list", "--format=json"}, parsePIP},
 		{"pipx", "pipx", []string{"list", "--json"}, parsePIPX},
 		{"uv", "uv", []string{"tool", "list"}, parseUVTools},
+		{"dotnet", "dotnet", []string{"tool", "list", "--global"}, parseDotnetTools},
 		{"cargo", "cargo", []string{"install", "--list"}, parseCargo},
 		{"gem", "gem", []string{"list", "--local"}, parseGem},
 		{"composer", "composer", []string{"global", "show", "--format=json"}, parseComposer},
