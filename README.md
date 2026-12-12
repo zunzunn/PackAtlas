@@ -23,9 +23,16 @@ packatlas scan ~/code
 packatlas scan ~/code --json
 packatlas deps ~/code
 packatlas find react ~/code
+
+# Save locations once, then search all of them:
+packatlas roots add ~/code
+packatlas roots add ~/work
+packatlas find react --all
 ```
 
 The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, and `pom.xml`. It reports declarations, not the full resolved dependency tree. It skips common generated directories and never follows symlinks.
+
+`packatlas roots list` shows saved scan directories; `packatlas roots remove <directory>` removes one. `--all` scans the saved roots in order. Stale or unreadable roots produce an error so a partial result is never mistaken for a complete map.
 
 ## Inspect installed packages
 

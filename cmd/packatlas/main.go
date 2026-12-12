@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/zunzunn/PackAtlas/internal/roots"
 	"github.com/zunzunn/PackAtlas/internal/scan"
 )
 
@@ -32,6 +33,8 @@ func run(args []string) int {
 		return findCommand(args[1:])
 	case "deps":
 		return depsCommand(args[1:])
+	case "roots":
+		return rootsCommand(args[1:])
 	case "env":
 		return envCommand(args[1:])
 	case "installed":
@@ -49,9 +52,10 @@ func usage() {
 	fmt.Print(`PackAtlas — one map for your development dependencies and environments
 
 Usage:
-  packatlas scan [directory] [--json]   Discover projects and declared dependencies
-  packatlas find <package> [directory]  Show projects using a package
-  packatlas deps [directory]            List declared dependencies by project
+  packatlas scan [directory|--all] [--json]  Discover projects
+  packatlas find <package> [directory|--all] Show projects using a package
+  packatlas deps [directory|--all]      List declared dependencies by project
+  packatlas roots help                  Manage saved scan directories
   packatlas env help                    Manage local environment profiles
   packatlas installed [--json]          List globally installed packages
   packatlas remove <manager> <name> [directory] [--yes]  Preview or run removal
@@ -64,7 +68,7 @@ func scanCommand(args []string) int {
 	if err != nil {
 		return fail(err)
 	}
-	projects, err := scan.Scan(root)
+	projects, err := scanProjects(root)
 	if err != nil {
 		return fail(err)
 	}
@@ -95,7 +99,7 @@ func findCommand(args []string) int {
 	if len(args) == 2 {
 		root = args[1]
 	}
-	projects, err := scan.Scan(root)
+	projects, err := scanProjects(root)
 	if err != nil {
 		return fail(err)
 	}
@@ -122,7 +126,7 @@ func depsCommand(args []string) int {
 	if len(args) == 1 {
 		root = args[0]
 	}
-	projects, err := scan.Scan(root)
+	projects, err := scanProjects(root)
 	if err != nil {
 		return fail(err)
 	}
@@ -156,6 +160,11 @@ func scanArgs(args []string) (string, bool, error) {
 		switch arg {
 		case "--json":
 			jsonOutput = true
+		case "--all":
+			if seenRoot {
+				return "", false, fmt.Errorf("--all cannot be combined with a directory")
+			}
+			root, seenRoot = "--all", true
 		default:
 			if strings.HasPrefix(arg, "-") || seenRoot {
 				return "", false, fmt.Errorf("invalid scan argument: %s", arg)
@@ -164,6 +173,29 @@ func scanArgs(args []string) (string, bool, error) {
 		}
 	}
 	return root, jsonOutput, nil
+}
+
+func scanProjects(root string) ([]scan.Project, error) {
+	if root != "--all" {
+		return scan.Scan(root)
+	}
+	paths, err := roots.List()
+	if err != nil {
+		return nil, err
+	}
+	projects := make([]scan.Project, 0)
+	for _, path := range paths {
+		found, err := scan.Scan(path)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		for _, project := range found {
+			project.Path = filepath.Join(path, project.Path)
+			project.Manifest = filepath.Join(path, project.Manifest)
+			projects = append(projects, project)
+		}
+	}
+	return projects, nil
 }
 
 func displayPath(root, path string) string {
