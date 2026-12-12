@@ -187,3 +187,38 @@ func TestCloneDoesNotOverwrite(t *testing.T) {
 		t.Fatalf("clone changed unexpectedly: %q, %v", value, err)
 	}
 }
+
+func TestRenamePreservesValuesAndRefusesOverwrite(t *testing.T) {
+	s := NewStore(filepath.Join(t.TempDir(), "profiles"))
+	if err := s.Create("before"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("before", "TOKEN", "secret"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Create("taken"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Rename("before", "taken"); err == nil {
+		t.Fatal("overwrote existing profile")
+	}
+	if _, ok, err := s.Get("before", "TOKEN"); err != nil || !ok {
+		t.Fatalf("source lost after collision: %v", err)
+	}
+	if err := s.Rename("before", "../unsafe"); err == nil {
+		t.Fatal("accepted invalid destination")
+	}
+	if err := s.Rename("before", "after"); err != nil {
+		t.Fatal(err)
+	}
+	value, ok, err := s.Get("after", "TOKEN")
+	if err != nil || !ok || value != "secret" {
+		t.Fatalf("renamed value=%q ok=%v err=%v", value, ok, err)
+	}
+	if _, err := s.Keys("before"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("old name still exists: %v", err)
+	}
+	if err := s.Rename("after", "after"); err == nil {
+		t.Fatal("accepted same name")
+	}
+}

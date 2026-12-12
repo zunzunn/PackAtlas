@@ -234,6 +234,34 @@ func (s Store) Clone(source, destination string) error {
 	return writePrivateFileExclusive(path, data)
 }
 
+// Rename changes a profile's name without replacing another profile.
+// Both names are validated before any filesystem change.
+func (s Store) Rename(oldName, newName string) error {
+	oldPath, err := s.path(oldName)
+	if err != nil {
+		return err
+	}
+	newPath, err := s.path(newName)
+	if err != nil {
+		return err
+	}
+	if oldName == newName {
+		return fmt.Errorf("source and destination names are the same")
+	}
+	if _, err := s.read(oldName); err != nil {
+		return err
+	}
+	// Hard linking publishes the destination atomically and fails if it exists.
+	// Removing the old name only after this succeeds preserves the source on error.
+	if err := os.Link(oldPath, newPath); err != nil {
+		return err
+	}
+	if err := os.Remove(oldPath); err != nil {
+		return fmt.Errorf("destination created but source could not be removed: %w", err)
+	}
+	return nil
+}
+
 func (s Store) write(name string, values map[string]string) error {
 	path, err := s.path(name)
 	if err != nil {
