@@ -78,3 +78,21 @@ func TestMalformedManifestIdentifiesPath(t *testing.T) {
 		t.Fatalf("expected path in error, got %v", err)
 	}
 }
+
+func TestScanAcceptsSymlinkedRoot(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "package.json"), []byte(`{"dependencies":{"react":"19"}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "linked-project")
+	if err := os.Symlink(root, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	projects, err := Scan(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(projects) != 1 || projects[0].Manifest != "package.json" {
+		t.Fatalf("projects=%#v", projects)
+	}
+}
