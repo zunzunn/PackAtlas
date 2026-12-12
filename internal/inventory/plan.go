@@ -1,0 +1,72 @@
+package inventory
+
+import (
+	"errors"
+	"strings"
+)
+
+// Usage links a package name and ecosystem to a project. The caller builds it
+// from its own project scanner, keeping inventory independent of file formats.
+type Usage struct {
+	Ecosystem string `json:"ecosystem"`
+	Name      string `json:"name"`
+	Project   string `json:"project"`
+}
+
+// RemovalPlan is an advisory plan. It never runs an uninstall command.
+type RemovalPlan struct {
+	Package       Package  `json:"package"`
+	UsedBy        []string `json:"used_by"`
+	Command       []string `json:"command,omitempty"`
+	SafeToSuggest bool     `json:"safe_to_suggest"`
+	Reason        string   `json:"reason,omitempty"`
+}
+
+var ErrUnknownManager = errors.New("unsupported package manager")
+
+// PlanRemoval shows a native uninstall command and known project references.
+// It marks referenced packages unsafe to suggest deleting. This is advisory:
+// local project imports may be dynamic and an empty UsedBy is not proof of safety.
+func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
+	plan := RemovalPlan{Package: pkg}
+	if pkg.Name == "" || strings.HasPrefix(pkg.Name, "-") || strings.ContainsAny(pkg.Name, " \t\r\n") {
+		return plan, errors.New("invalid package name")
+	}
+	for _, u := range usages {
+		if sameEcosystem(pkg.Manager, u.Ecosystem) && strings.EqualFold(pkg.Name, u.Name) {
+			plan.UsedBy = append(plan.UsedBy, u.Project)
+		}
+	}
+	switch pkg.Manager {
+	case "npm":
+		plan.Command = []string{"npm", "uninstall", "--global", "--", pkg.Name}
+	case "pip":
+		plan.Command = []string{"python3", "-m", "pip", "uninstall", pkg.Name}
+	case "pipx":
+		plan.Command = []string{"pipx", "uninstall", pkg.Name}
+	case "cargo":
+		plan.Command = []string{"cargo", "uninstall", pkg.Name}
+	default:
+		return plan, ErrUnknownManager
+	}
+	if len(plan.UsedBy) > 0 {
+		plan.Reason = "referenced by scanned projects"
+		return plan, nil
+	}
+	plan.SafeToSuggest = true
+	plan.Reason = "no references found in scanned projects; review before removal"
+	return plan, nil
+}
+
+func sameEcosystem(manager, ecosystem string) bool {
+	switch manager {
+	case "npm":
+		return ecosystem == "npm" || ecosystem == "node"
+	case "pip", "pipx":
+		return ecosystem == "python" || ecosystem == "pip"
+	case "cargo":
+		return ecosystem == "rust" || ecosystem == "cargo"
+	default:
+		return false
+	}
+}
