@@ -4,6 +4,17 @@
 
 PackAtlas is a local, open source CLI for developers working across languages and package managers. It reads project manifests without running installs, shows globally installed developer packages, and helps you inspect a removal before you run a package manager command yourself.
 
+```text
+$ packatlas find react ~/code
+web/admin  [npm]  ^18.3.0
+web/shop  [npm]  ^19.0.0
+
+$ packatlas drift ~/code
+npm/react
+  web/admin/package.json                    ^18.3.0
+  web/shop/package.json                     ^19.0.0
+```
+
 ## Install from source
 
 Requires Go 1.22 or newer.
