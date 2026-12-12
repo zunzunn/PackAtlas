@@ -1,0 +1,162 @@
+package envs
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestProfileLifecycle(t *testing.T) {
+	s := NewStore(filepath.Join(t.TempDir(), "profiles"))
+	if err := s.Create("my-app.dev"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("my-app.dev", "DATABASE_URL", "postgres://local"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("my-app.dev", "EMPTY", ""); err != nil {
+		t.Fatal(err)
+	}
+	names, err := s.ListProfiles()
+	if err != nil || !reflect.DeepEqual(names, []string{"my-app.dev"}) {
+		t.Fatalf("names=%v err=%v", names, err)
+	}
+	keys, err := s.Keys("my-app.dev")
+	if err != nil || !reflect.DeepEqual(keys, []string{"DATABASE_URL", "EMPTY"}) {
+		t.Fatalf("keys=%v err=%v", keys, err)
+	}
+	value, ok, err := s.Get("my-app.dev", "DATABASE_URL")
+	if err != nil || !ok || value != "postgres://local" {
+		t.Fatalf("get=%q,%v,%v", value, ok, err)
+	}
+	if err := s.Unset("my-app.dev", "EMPTY"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete("my-app.dev"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Keys("my-app.dev"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("expected not found, got %v", err)
+	}
+}
+
+func TestPermissionsAndValidation(t *testing.T) {
+	s := NewStore(filepath.Join(t.TempDir(), "profiles"))
+	if err := s.Create("../escape"); err == nil {
+		t.Fatal("accepted unsafe profile name")
+	}
+	if err := s.Create("safe"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("safe", "BAD-KEY", "x"); err == nil {
+		t.Fatal("accepted unsafe key")
+	}
+	path := filepath.Join(s.Dir, "safe.json")
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0600 {
+		t.Fatalf("mode=%o", info.Mode().Perm())
+	}
+	dir, err := os.Stat(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dir.Mode().Perm() != 0700 {
+		t.Fatalf("directory mode=%o", dir.Mode().Perm())
+	}
+	if err := os.Chmod(path, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Keys("safe"); err == nil {
+		t.Fatal("read overexposed profile")
+	}
+}
+
+func TestRenderMissingAndExport(t *testing.T) {
+	dir := t.TempDir()
+	s := NewStore(filepath.Join(dir, "profiles"))
+	if err := s.Create("dev"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("dev", "A", "hello world"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("dev", "B", "line1\nline2"); err != nil {
+		t.Fatal(err)
+	}
+	content, err := s.Render("dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if content != "A=\"hello world\"\nB=\"line1\\nline2\"\n" {
+		t.Fatalf("render=%q", content)
+	}
+	example := filepath.Join(dir, ".env.example")
+	if err := os.WriteFile(example, []byte("# demo\nA=\nexport C=placeholder\nC=again\nINVALID LINE\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	missing, err := s.Missing("dev", example)
+	if err != nil || !reflect.DeepEqual(missing, []string{"C"}) {
+		t.Fatalf("missing=%v err=%v", missing, err)
+	}
+	target := filepath.Join(dir, ".env")
+	if err := s.WriteDotenv("dev", target, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WriteDotenv("dev", target, false); err == nil {
+		t.Fatal("overwrote without permission")
+	}
+	info, err := os.Stat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0600 {
+		t.Fatalf("export mode=%o", info.Mode().Perm())
+	}
+	data, err := os.ReadFile(target)
+	if err != nil || strings.TrimSpace(string(data)) != strings.TrimSpace(content) {
+		t.Fatalf("export=%q err=%v", data, err)
+	}
+}
+
+func TestImportDotenv(t *testing.T) {
+	dir := t.TempDir()
+	s := NewStore(filepath.Join(dir, "profiles"))
+	if err := s.Create("dev"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("dev", "EXISTING", "old"); err != nil {
+		t.Fatal(err)
+	}
+	input := filepath.Join(dir, "input.env")
+	if err := os.WriteFile(input, []byte("# comment\nexport EXISTING=new\nNEW=\"two words\"\nSINGLE='literal value'\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	count, err := s.ImportDotenv("dev", input, false)
+	if err != nil || count != 2 {
+		t.Fatalf("count=%d err=%v", count, err)
+	}
+	value, _, err := s.Get("dev", "EXISTING")
+	if err != nil || value != "old" {
+		t.Fatalf("existing=%q err=%v", value, err)
+	}
+	count, err = s.ImportDotenv("dev", input, true)
+	if err != nil || count != 3 {
+		t.Fatalf("count=%d err=%v", count, err)
+	}
+	value, _, err = s.Get("dev", "EXISTING")
+	if err != nil || value != "new" {
+		t.Fatalf("existing=%q err=%v", value, err)
+	}
+	if err := os.WriteFile(input, []byte("MALFORMED"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ImportDotenv("dev", input, true); err == nil {
+		t.Fatal("accepted malformed assignment")
+	}
+}
