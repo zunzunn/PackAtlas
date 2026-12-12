@@ -1,0 +1,99 @@
+package inventory
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+)
+
+type fakeRunner struct {
+	results  map[string][]byte
+	failures map[string]error
+}
+
+func (f fakeRunner) Run(_ context.Context, name string, args ...string) ([]byte, error) {
+	key := name + " " + strings.Join(args, " ")
+	if err := f.failures[key]; err != nil {
+		return nil, err
+	}
+	output, ok := f.results[key]
+	if !ok {
+		return nil, errors.New("not installed")
+	}
+	return output, nil
+}
+
+func TestParsers(t *testing.T) {
+	cases := []struct {
+		name  string
+		parse func([]byte) ([]Package, error)
+		input string
+		want  Package
+	}{
+		{"npm", parseNPM, `{"dependencies":{"@scope/cli":{"version":"1.2.3"}}}`, Package{Manager: "npm", Name: "@scope/cli", Version: "1.2.3", Scope: "global"}},
+		{"pip", parsePIP, `[{"name":"requests","version":"2.32.0"}]`, Package{Manager: "pip", Name: "requests", Version: "2.32.0", Scope: "python3"}},
+		{"pipx", parsePIPX, `{"venvs":{"black":{"metadata":{"main_package":{"package":"black","package_version":"25.1"}}}}}`, Package{Manager: "pipx", Name: "black", Version: "25.1", Scope: "isolated"}},
+		{"cargo", parseCargo, "ripgrep v14.1.0:\n    rg\n", Package{Manager: "cargo", Name: "ripgrep", Version: "14.1.0", Scope: "global"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := tc.parse([]byte(tc.input))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 1 || got[0] != tc.want {
+				t.Fatalf("got %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestListPartialResultsAndOrder(t *testing.T) {
+	runner := fakeRunner{results: map[string][]byte{
+		"npm list --global --depth=0 --json": []byte(`{"dependencies":{"zulu":{"version":"2"},"alpha":{"version":"1"}}}`),
+		"python3 -m pip list --format=json":  []byte(`[{"name":"requests","version":"2"}]`),
+		"cargo install --list":               []byte("ripgrep v14.1.0:\n    rg\n"),
+	}}
+	got := Inspector{Runner: runner, Timeout: time.Second}.List(context.Background())
+	if len(got.Packages) != 4 {
+		t.Fatalf("packages: %#v", got.Packages)
+	}
+	if len(got.Warnings) != 1 || got.Warnings[0].Manager != "pipx" {
+		t.Fatalf("warnings: %#v", got.Warnings)
+	}
+	names := []string{}
+	for _, p := range got.Packages {
+		names = append(names, p.Name)
+	}
+	if !reflect.DeepEqual(names, []string{"ripgrep", "alpha", "zulu", "requests"}) {
+		t.Fatalf("order: %#v", names)
+	}
+}
+
+func TestPlanRemoval(t *testing.T) {
+	pkg := Package{Manager: "npm", Name: "typescript", Version: "5"}
+	used, err := PlanRemoval(pkg, []Usage{{Ecosystem: "npm", Name: "typescript", Project: "/work/a"}, {Ecosystem: "python", Name: "typescript", Project: "/work/b"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if used.SafeToSuggest || !reflect.DeepEqual(used.UsedBy, []string{"/work/a"}) {
+		t.Fatalf("used plan: %#v", used)
+	}
+	if !reflect.DeepEqual(used.Command, []string{"npm", "uninstall", "--global", "--", "typescript"}) {
+		t.Fatalf("command: %#v", used.Command)
+	}
+	unused, err := PlanRemoval(pkg, nil)
+	if err != nil || !unused.SafeToSuggest {
+		t.Fatalf("unused plan: %#v, %v", unused, err)
+	}
+}
+
+func TestPlanRemovalRejectsUnsafeName(t *testing.T) {
+	_, err := PlanRemoval(Package{Manager: "npm", Name: "--prefix=/tmp"}, nil)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+}
