@@ -127,12 +127,48 @@ func (s Store) Missing(name, examplePath string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	expected, err := exampleKeys(examplePath)
+	if err != nil {
+		return nil, err
+	}
+	missing := make([]string, 0)
+	for key := range expected {
+		if _, exists := values[key]; !exists {
+			missing = append(missing, key)
+		}
+	}
+	sort.Strings(missing)
+	return missing, nil
+}
+
+// Extra returns profile variable names that the example file does not
+// declare. It never returns the corresponding values.
+func (s Store) Extra(name, examplePath string) ([]string, error) {
+	values, err := s.read(name)
+	if err != nil {
+		return nil, err
+	}
+	expected, err := exampleKeys(examplePath)
+	if err != nil {
+		return nil, err
+	}
+	extra := make([]string, 0)
+	for key := range values {
+		if _, exists := expected[key]; !exists {
+			extra = append(extra, key)
+		}
+	}
+	sort.Strings(extra)
+	return extra, nil
+}
+
+func exampleKeys(examplePath string) (map[string]struct{}, error) {
 	f, err := os.Open(examplePath)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	missing := map[string]struct{}{}
+	keys := map[string]struct{}{}
 	scanner := bufio.NewScanner(f)
 	scanner.Buffer(make([]byte, 4096), 4*1024*1024)
 	for scanner.Scan() {
@@ -149,17 +185,10 @@ func (s Store) Missing(name, examplePath string) ([]string, error) {
 		if validateKey(key) != nil {
 			continue
 		}
-		if _, exists := values[key]; !exists {
-			missing[key] = struct{}{}
-		}
+		keys[key] = struct{}{}
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, err
 	}
-	result := make([]string, 0, len(missing))
-	for key := range missing {
-		result = append(result, key)
-	}
-	sort.Strings(result)
-	return result, nil
+	return keys, nil
 }

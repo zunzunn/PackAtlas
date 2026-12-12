@@ -222,3 +222,31 @@ func TestRenamePreservesValuesAndRefusesOverwrite(t *testing.T) {
 		t.Fatal("accepted same name")
 	}
 }
+
+func TestExtraKeysAgainstExample(t *testing.T) {
+	dir := t.TempDir()
+	s := NewStore(filepath.Join(dir, "profiles"))
+	if err := s.Create("dev"); err != nil {
+		t.Fatal(err)
+	}
+	for key, value := range map[string]string{"SHARED": "x", "Z_EXTRA": "secret", "A_EXTRA": ""} {
+		if err := s.Set("dev", key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	example := filepath.Join(dir, ".env.example")
+	if err := os.WriteFile(example, []byte("# comment\nSHARED=\nexport REQUIRED=\nREQUIRED=again\nINVALID-KEY=no\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	extra, err := s.Extra("dev", example)
+	if err != nil || !reflect.DeepEqual(extra, []string{"A_EXTRA", "Z_EXTRA"}) {
+		t.Fatalf("extra=%v err=%v", extra, err)
+	}
+	missing, err := s.Missing("dev", example)
+	if err != nil || !reflect.DeepEqual(missing, []string{"REQUIRED"}) {
+		t.Fatalf("missing=%v err=%v", missing, err)
+	}
+	if _, err := s.Extra("dev", filepath.Join(dir, "absent")); err == nil {
+		t.Fatal("missing example silently accepted")
+	}
+}
