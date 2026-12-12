@@ -160,3 +160,30 @@ func TestImportDotenv(t *testing.T) {
 		t.Fatal("accepted malformed assignment")
 	}
 }
+
+func TestCloneDoesNotOverwrite(t *testing.T) {
+	s := NewStore(filepath.Join(t.TempDir(), "profiles"))
+	if err := s.Create("base"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("base", "TOKEN", "secret"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Clone("base", "copy"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Clone("base", "copy"); err == nil {
+		t.Fatal("overwrote clone")
+	}
+	value, ok, err := s.Get("copy", "TOKEN")
+	if err != nil || !ok || value != "secret" {
+		t.Fatalf("clone value=%q ok=%v err=%v", value, ok, err)
+	}
+	if err := s.Set("base", "TOKEN", "changed"); err != nil {
+		t.Fatal(err)
+	}
+	value, _, err = s.Get("copy", "TOKEN")
+	if err != nil || value != "secret" {
+		t.Fatalf("clone changed unexpectedly: %q, %v", value, err)
+	}
+}

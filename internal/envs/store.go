@@ -212,6 +212,28 @@ func (s Store) Delete(name string) error {
 	return os.Remove(path)
 }
 
+// Clone creates a new profile with the same values as an existing one.
+// It never overwrites an existing destination profile.
+func (s Store) Clone(source, destination string) error {
+	values, err := s.read(source)
+	if err != nil {
+		return err
+	}
+	path, err := s.path(destination)
+	if err != nil {
+		return err
+	}
+	if err := ensureDir(filepath.Dir(path)); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(values, "", "  ")
+	if err != nil {
+		return err
+	}
+	data = append(data, '\n')
+	return writePrivateFileExclusive(path, data)
+}
+
 func (s Store) write(name string, values map[string]string) error {
 	path, err := s.path(name)
 	if err != nil {
