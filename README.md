@@ -8,6 +8,8 @@ PackAtlas is a local, open source CLI for developers working across languages an
 
 Requires Go 1.22 or newer.
 
+PackAtlas currently targets macOS and Linux. Windows support needs testing and an appropriate replacement for Unix file-permission checks in environment profile storage.
+
 ```sh
 git clone https://github.com/zunzunn/PackAtlas.git
 cd PackAtlas
