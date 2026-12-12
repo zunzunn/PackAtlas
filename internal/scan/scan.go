@@ -44,6 +44,16 @@ var parsers = map[string]parser{
 	"pom.xml":          {"maven", parsePom},
 }
 
+func parserFor(name string) (parser, bool) {
+	if p, ok := parsers[name]; ok {
+		return p, true
+	}
+	if strings.HasSuffix(strings.ToLower(name), ".csproj") {
+		return parser{"nuget", parseCSProj}, true
+	}
+	return parser{}, false
+}
+
 var skippedDirs = map[string]bool{
 	".git": true, ".hg": true, ".svn": true, "node_modules": true,
 	"vendor": true, "target": true, "dist": true, "build": true,
@@ -85,7 +95,7 @@ func Scan(root string) ([]Project, error) {
 			}
 			return nil
 		}
-		p, ok := parsers[entry.Name()]
+		p, ok := parserFor(entry.Name())
 		if !ok {
 			return nil
 		}
