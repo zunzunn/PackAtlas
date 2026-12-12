@@ -49,6 +49,8 @@ var skippedDirs = map[string]bool{
 	"vendor": true, "target": true, "dist": true, "build": true,
 	".venv": true, "venv": true, "__pycache__": true, ".tox": true,
 	".next": true, ".cache": true, ".packatlas": true,
+	".gradle": true, ".idea": true, ".dart_tool": true, "Pods": true,
+	"coverage": true, ".mypy_cache": true, ".pytest_cache": true,
 }
 
 // Scan walks root and reports supported manifest files in stable path order.
