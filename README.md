@@ -41,6 +41,8 @@ packatlas find react --all
 
 The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, and `pom.xml`. It reports declarations, not the full resolved dependency tree. It skips common generated directories and never follows symlinks.
 
+Python `requirements.txt` scans follow nested `-r` includes inside the scanned root. Cycles, missing includes, symlinked includes, and paths outside the root produce an error.
+
 `drift` reports packages with different declared version strings across projects in the same ecosystem. It does not resolve version ranges or claim the installed versions differ.
 
 `packatlas roots list` shows saved scan directories; `packatlas roots remove <directory>` removes one. `--all` scans the saved roots in order. Stale or unreadable roots produce an error so a partial result is never mistaken for a complete map.
@@ -58,7 +60,7 @@ packatlas remove npm typescript ~/code
 packatlas remove npm typescript ~/code --yes
 ```
 
-`installed` checks npm, pnpm, Yarn Classic, Python `pip` and `pipx`, Cargo, RubyGems, global Composer packages, and Homebrew formulae and casks when their CLIs are available. `local` reads actual top-level packages from Node `node_modules` and Python `.venv` or `venv` directories. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
+`installed` checks npm, pnpm, Yarn Classic, Python `pip`, `pipx`, and `uv` tools, Cargo, RubyGems, global Composer packages, and Homebrew formulae and casks when their CLIs are available. `local` reads actual top-level packages from Node `node_modules` and Python `.venv` or `venv` directories. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
 
 `local remove` previews a package manager command for a directly declared, locally installed package. It detects pnpm and Yarn lockfiles for Node projects and uses the virtual environment's Python for Python projects. Add `--yes` to run it. For Python, uninstalling the package does not edit `requirements.txt` or `pyproject.toml`.
 
