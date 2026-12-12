@@ -87,11 +87,16 @@ func Scan(root string) ([]Project, error) {
 		if !ok {
 			return nil
 		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		var deps []Dependency
+		if entry.Name() == "requirements.txt" {
+			deps, err = parseRequirementsFile(root, path)
+		} else {
+			var data []byte
+			data, err = os.ReadFile(path)
+			if err == nil {
+				deps, err = p.parse(data)
+			}
 		}
-		deps, err := p.parse(data)
 		rel, relErr := filepath.Rel(root, path)
 		if relErr != nil {
 			return relErr

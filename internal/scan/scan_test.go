@@ -22,6 +22,7 @@ func TestScanFindsProjectsAndSkipsVendorDirectories(t *testing.T) {
 	}
 	write("web/package.json", `{"dependencies":{"react":"^19.0.0"},"devDependencies":{"vite":"*"}}`)
 	write("api/requirements.txt", "requests>=2.0\n# comment\n-r extra.txt\n")
+	write("api/extra.txt", "httpx==0.27\n")
 	write("web/node_modules/nope/package.json", `{"dependencies":{"bad":"1"}}`)
 	projects, err := Scan(root)
 	if err != nil {
@@ -76,6 +77,68 @@ func TestMalformedManifestIdentifiesPath(t *testing.T) {
 	_, err := Scan(root)
 	if err == nil || !strings.Contains(err.Error(), "package.json") {
 		t.Fatalf("expected path in error, got %v", err)
+	}
+}
+
+func TestNestedRequirementsStayWithRootManifest(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"requirements.txt": "-r deps/base.txt\nrequests>=2\n",
+		"deps/base.txt":    "--requirement=more.txt\nhttpx==0.27\n",
+		"deps/more.txt":    "pydantic>=2,<3\n",
+	}
+	for path, contents := range files {
+		full := filepath.Join(root, path)
+		if err := os.MkdirAll(filepath.Dir(full), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(contents), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	projects, err := Scan(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(projects) != 1 {
+		t.Fatalf("expected one project, got %#v", projects)
+	}
+	if len(projects[0].Dependencies) != 3 {
+		t.Fatalf("nested dependencies: %#v", projects[0].Dependencies)
+	}
+}
+
+func TestRequirementsIncludeSafety(t *testing.T) {
+	for _, tc := range []struct {
+		name, main, extra string
+		symlink           bool
+	}{
+		{"cycle", "-r nested.txt\n", "-r requirements.txt\n", false},
+		{"escape", "-r ../outside.txt\n", "", false},
+		{"symlink", "-r nested.txt\n", "requests==2\n", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, "requirements.txt"), []byte(tc.main), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if tc.symlink {
+				outside := filepath.Join(t.TempDir(), "extra.txt")
+				if err := os.WriteFile(outside, []byte(tc.extra), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(outside, filepath.Join(root, "nested.txt")); err != nil {
+					t.Skipf("symlink unavailable: %v", err)
+				}
+			} else if tc.extra != "" {
+				if err := os.WriteFile(filepath.Join(root, "nested.txt"), []byte(tc.extra), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := Scan(root); err == nil {
+				t.Fatal("expected unsafe include error")
+			}
+		})
 	}
 }
 
