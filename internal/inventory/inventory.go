@@ -70,6 +70,8 @@ func (i Inspector) List(ctx context.Context) Result {
 		{"pip", "python3", []string{"-m", "pip", "list", "--format=json"}, parsePIP},
 		{"pipx", "pipx", []string{"list", "--json"}, parsePIPX},
 		{"cargo", "cargo", []string{"install", "--list"}, parseCargo},
+		{"gem", "gem", []string{"list", "--local"}, parseGem},
+		{"composer", "composer", []string{"global", "show", "--format=json"}, parseComposer},
 	}
 	for _, p := range probes {
 		probeCtx, cancel := context.WithTimeout(ctx, i.Timeout)

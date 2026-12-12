@@ -86,3 +86,47 @@ func parseCargo(data []byte) ([]Package, error) {
 	}
 	return packages, nil
 }
+
+// parseGem handles the default human-readable output of `gem list --local`.
+// A package may have multiple installed versions, which are reported separately.
+func parseGem(data []byte) ([]Package, error) {
+	packages := []Package{}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "***") {
+			continue
+		}
+		name, versions, ok := strings.Cut(line, " (")
+		if !ok || !strings.HasSuffix(versions, ")") || name == "" {
+			continue
+		}
+		for _, version := range strings.Split(strings.TrimSuffix(versions, ")"), ", ") {
+			// Gem may append platform or default metadata after the version.
+			version = strings.TrimSpace(strings.TrimSuffix(version, " default"))
+			if version != "" {
+				packages = append(packages, Package{Manager: "gem", Name: name, Version: version, Scope: "local"})
+			}
+		}
+	}
+	return packages, scanner.Err()
+}
+
+func parseComposer(data []byte) ([]Package, error) {
+	var v struct {
+		Installed []struct {
+			Name    string `json:"name"`
+			Version string `json:"version"`
+		} `json:"installed"`
+	}
+	if err := json.Unmarshal(data, &v); err != nil {
+		return nil, err
+	}
+	packages := make([]Package, 0, len(v.Installed))
+	for _, item := range v.Installed {
+		if item.Name != "" {
+			packages = append(packages, Package{Manager: "composer", Name: item.Name, Version: item.Version, Scope: "global"})
+		}
+	}
+	return packages, nil
+}

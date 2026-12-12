@@ -46,6 +46,10 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 		plan.Command = []string{"pipx", "uninstall", pkg.Name}
 	case "cargo":
 		plan.Command = []string{"cargo", "uninstall", pkg.Name}
+	case "gem":
+		plan.Command = []string{"gem", "uninstall", pkg.Name}
+	case "composer":
+		plan.Command = []string{"composer", "global", "remove", pkg.Name}
 	default:
 		return plan, ErrUnknownManager
 	}
@@ -66,6 +70,10 @@ func sameEcosystem(manager, ecosystem string) bool {
 		return ecosystem == "python" || ecosystem == "pip"
 	case "cargo":
 		return ecosystem == "rust" || ecosystem == "cargo"
+	case "gem":
+		return ecosystem == "ruby" || ecosystem == "gem"
+	case "composer":
+		return ecosystem == "php" || ecosystem == "composer"
 	default:
 		return false
 	}

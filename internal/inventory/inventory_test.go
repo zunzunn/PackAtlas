@@ -37,6 +37,8 @@ func TestParsers(t *testing.T) {
 		{"pip", parsePIP, `[{"name":"requests","version":"2.32.0"}]`, Package{Manager: "pip", Name: "requests", Version: "2.32.0", Scope: "python3"}},
 		{"pipx", parsePIPX, `{"venvs":{"black":{"metadata":{"main_package":{"package":"black","package_version":"25.1"}}}}}`, Package{Manager: "pipx", Name: "black", Version: "25.1", Scope: "isolated"}},
 		{"cargo", parseCargo, "ripgrep v14.1.0:\n    rg\n", Package{Manager: "cargo", Name: "ripgrep", Version: "14.1.0", Scope: "global"}},
+		{"gem", parseGem, "rake (13.2.1)\n", Package{Manager: "gem", Name: "rake", Version: "13.2.1", Scope: "local"}},
+		{"composer", parseComposer, `{"installed":[{"name":"phpunit/phpunit","version":"11.0"}]}`, Package{Manager: "composer", Name: "phpunit/phpunit", Version: "11.0", Scope: "global"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -61,7 +63,7 @@ func TestListPartialResultsAndOrder(t *testing.T) {
 	if len(got.Packages) != 4 {
 		t.Fatalf("packages: %#v", got.Packages)
 	}
-	if len(got.Warnings) != 1 || got.Warnings[0].Manager != "pipx" {
+	if len(got.Warnings) != 3 || got.Warnings[0].Manager != "pipx" {
 		t.Fatalf("warnings: %#v", got.Warnings)
 	}
 	names := []string{}
