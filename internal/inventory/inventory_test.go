@@ -39,6 +39,10 @@ func TestParsers(t *testing.T) {
 		{"cargo", parseCargo, "ripgrep v14.1.0:\n    rg\n", Package{Manager: "cargo", Name: "ripgrep", Version: "14.1.0", Scope: "global"}},
 		{"gem", parseGem, "rake (13.2.1)\n", Package{Manager: "gem", Name: "rake", Version: "13.2.1", Scope: "local"}},
 		{"composer", parseComposer, `{"installed":[{"name":"phpunit/phpunit","version":"11.0"}]}`, Package{Manager: "composer", Name: "phpunit/phpunit", Version: "11.0", Scope: "global"}},
+		{"pnpm", parsePNPM, `[{"dependencies":{"@scope/cli":{"version":"3.0"}}}]`, Package{Manager: "pnpm", Name: "@scope/cli", Version: "3.0", Scope: "global"}},
+		{"yarn", parseYarnClassic, "{\"type\":\"table\",\"data\":{\"head\":[\"Package\",\"Version\"],\"body\":[[\"typescript\",\"5.0\"]]}}\n", Package{Manager: "yarn", Name: "typescript", Version: "5.0", Scope: "global"}},
+		{"brew-formula", parseBrewFormula, "ripgrep 14.1.1\n", Package{Manager: "brew-formula", Name: "ripgrep", Version: "14.1.1", Scope: "global"}},
+		{"brew-cask", parseBrewCask, "visual-studio-code 1.99.0\n", Package{Manager: "brew-cask", Name: "visual-studio-code", Version: "1.99.0", Scope: "global"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -63,7 +67,7 @@ func TestListPartialResultsAndOrder(t *testing.T) {
 	if len(got.Packages) != 4 {
 		t.Fatalf("packages: %#v", got.Packages)
 	}
-	if len(got.Warnings) != 3 || got.Warnings[0].Manager != "pipx" {
+	if len(got.Warnings) != 7 || got.Warnings[0].Manager != "pipx" {
 		t.Fatalf("warnings: %#v", got.Warnings)
 	}
 	names := []string{}

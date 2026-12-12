@@ -72,26 +72,52 @@ func (i Inspector) List(ctx context.Context) Result {
 		{"cargo", "cargo", []string{"install", "--list"}, parseCargo},
 		{"gem", "gem", []string{"list", "--local"}, parseGem},
 		{"composer", "composer", []string{"global", "show", "--format=json"}, parseComposer},
+		{"pnpm", "pnpm", []string{"list", "--global", "--depth=0", "--json"}, parsePNPM},
+		{"yarn", "yarn", []string{"global", "list", "--json"}, parseYarnClassic},
+		{"brew-formula", "brew", []string{"list", "--formula", "--versions"}, parseBrewFormula},
+		{"brew-cask", "brew", []string{"list", "--cask", "--versions"}, parseBrewCask},
 	}
-	for _, p := range probes {
-		probeCtx, cancel := context.WithTimeout(ctx, i.Timeout)
-		output, err := i.Runner.Run(probeCtx, p.command, p.args...)
-		timedOut := errors.Is(probeCtx.Err(), context.DeadlineExceeded)
-		cancel()
-		if err != nil {
-			message := err.Error()
-			if timedOut {
-				message = "timed out"
+	// Run independent package managers concurrently so one slow manager does not
+	// multiply the latency of every other probe. Collect in declaration order.
+	type probeResult struct {
+		packages []Package
+		warning  *Warning
+	}
+	replies := make([]chan probeResult, len(probes))
+	for idx, p := range probes {
+		replies[idx] = make(chan probeResult, 1)
+		go func(idx int, p struct {
+			manager string
+			command string
+			args    []string
+			parse   func([]byte) ([]Package, error)
+		}) {
+			probeCtx, cancel := context.WithTimeout(ctx, i.Timeout)
+			defer cancel()
+			output, err := i.Runner.Run(probeCtx, p.command, p.args...)
+			timedOut := errors.Is(probeCtx.Err(), context.DeadlineExceeded)
+			if err != nil {
+				message := err.Error()
+				if timedOut {
+					message = "timed out"
+				}
+				replies[idx] <- probeResult{warning: &Warning{Manager: p.manager, Message: message}}
+				return
 			}
-			result.Warnings = append(result.Warnings, Warning{Manager: p.manager, Message: message})
-			continue
+			packages, err := p.parse(output)
+			if err != nil {
+				replies[idx] <- probeResult{warning: &Warning{Manager: p.manager, Message: "could not parse installed package list: " + err.Error()}}
+				return
+			}
+			replies[idx] <- probeResult{packages: packages}
+		}(idx, p)
+	}
+	for _, reply := range replies {
+		response := <-reply
+		if response.warning != nil {
+			result.Warnings = append(result.Warnings, *response.warning)
 		}
-		packages, err := p.parse(output)
-		if err != nil {
-			result.Warnings = append(result.Warnings, Warning{Manager: p.manager, Message: "could not parse installed package list: " + err.Error()})
-			continue
-		}
-		result.Packages = append(result.Packages, packages...)
+		result.Packages = append(result.Packages, response.packages...)
 	}
 	sort.Slice(result.Packages, func(a, b int) bool {
 		x, y := result.Packages[a], result.Packages[b]

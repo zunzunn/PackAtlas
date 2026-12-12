@@ -41,6 +41,14 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 	switch pkg.Manager {
 	case "npm":
 		plan.Command = []string{"npm", "uninstall", "--global", "--", pkg.Name}
+	case "pnpm":
+		plan.Command = []string{"pnpm", "remove", "--global", pkg.Name}
+	case "yarn":
+		plan.Command = []string{"yarn", "global", "remove", pkg.Name}
+	case "brew-formula":
+		plan.Command = []string{"brew", "uninstall", "--formula", pkg.Name}
+	case "brew-cask":
+		plan.Command = []string{"brew", "uninstall", "--cask", pkg.Name}
 	case "pip":
 		plan.Command = []string{"python3", "-m", "pip", "uninstall", pkg.Name}
 	case "pipx":
@@ -74,7 +82,7 @@ func samePackageName(manager, left, right string) bool {
 
 func sameEcosystem(manager, ecosystem string) bool {
 	switch manager {
-	case "npm":
+	case "npm", "pnpm", "yarn":
 		return ecosystem == "npm" || ecosystem == "node"
 	case "pip", "pipx":
 		return ecosystem == "python" || ecosystem == "pip"

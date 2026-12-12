@@ -130,3 +130,65 @@ func parseComposer(data []byte) ([]Package, error) {
 	}
 	return packages, nil
 }
+
+// parsePNPM reads pnpm's global list, an array of project objects.
+func parsePNPM(data []byte) ([]Package, error) {
+	var roots []struct {
+		Dependencies map[string]struct {
+			Version string `json:"version"`
+		} `json:"dependencies"`
+	}
+	if err := json.Unmarshal(data, &roots); err != nil {
+		return nil, err
+	}
+	packages := []Package{}
+	for _, root := range roots {
+		for name, dep := range root.Dependencies {
+			packages = append(packages, Package{Manager: "pnpm", Name: name, Version: dep.Version, Scope: "global"})
+		}
+	}
+	return packages, nil
+}
+
+// parseYarnClassic reads newline-delimited JSON from Yarn 1.x. Yarn Berry
+// removed `yarn global`; that command fails and is reported as a warning.
+func parseYarnClassic(data []byte) ([]Package, error) {
+	packages := []Package{}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		var line struct {
+			Type string `json:"type"`
+			Data struct {
+				Head []string   `json:"head"`
+				Body [][]string `json:"body"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(scanner.Bytes(), &line); err != nil {
+			return nil, err
+		}
+		if line.Type != "table" {
+			continue
+		}
+		for _, row := range line.Data.Body {
+			if len(row) >= 2 && row[0] != "" {
+				packages = append(packages, Package{Manager: "yarn", Name: row[0], Version: row[1], Scope: "global"})
+			}
+		}
+	}
+	return packages, scanner.Err()
+}
+
+func parseBrewFormula(data []byte) ([]Package, error) { return parseBrew(data, "brew-formula") }
+func parseBrewCask(data []byte) ([]Package, error)    { return parseBrew(data, "brew-cask") }
+func parseBrew(data []byte, manager string) ([]Package, error) {
+	packages := []Package{}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) < 2 {
+			continue
+		}
+		packages = append(packages, Package{Manager: manager, Name: fields[0], Version: strings.Join(fields[1:], ", "), Scope: "global"})
+	}
+	return packages, scanner.Err()
+}
