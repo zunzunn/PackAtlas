@@ -33,6 +33,8 @@ func run(args []string) int {
 		return findCommand(args[1:])
 	case "deps":
 		return depsCommand(args[1:])
+	case "drift":
+		return driftCommand(args[1:])
 	case "roots":
 		return rootsCommand(args[1:])
 	case "env":
@@ -55,6 +57,7 @@ Usage:
   packatlas scan [directory|--all] [--json]  Discover projects
   packatlas find <package> [directory|--all] Show projects using a package
   packatlas deps [directory|--all]      List declared dependencies by project
+  packatlas drift [directory|--all]     Show conflicting declared versions
   packatlas roots help                  Manage saved scan directories
   packatlas env help                    Manage local environment profiles
   packatlas installed [--json]          List globally installed packages
@@ -193,7 +196,9 @@ func scanProjects(root string) ([]scan.Project, error) {
 		for _, project := range found {
 			project.Path = filepath.Join(path, project.Path)
 			project.Manifest = filepath.Join(path, project.Manifest)
-			if _, duplicate := seen[project.Manifest]; duplicate { continue }
+			if _, duplicate := seen[project.Manifest]; duplicate {
+				continue
+			}
 			seen[project.Manifest] = struct{}{}
 			projects = append(projects, project)
 		}
