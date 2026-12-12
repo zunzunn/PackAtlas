@@ -41,6 +41,8 @@ func run(args []string) int {
 		return envCommand(args[1:])
 	case "installed":
 		return installedCommand(args[1:])
+	case "local":
+		return localCommand(args[1:])
 	case "remove":
 		return removeCommand(args[1:])
 	default:
@@ -61,6 +63,7 @@ Usage:
   packatlas roots help                  Manage saved scan directories
   packatlas env help                    Manage local environment profiles
   packatlas installed [--json]          List globally installed packages
+  packatlas local [directory|--all] [--json]  List project-local installations
   packatlas remove <manager> <name> [directory] [--yes]  Preview or run removal
   packatlas version                     Show version
 `)
