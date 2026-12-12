@@ -57,6 +57,8 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 		plan.Command = []string{"uv", "tool", "uninstall", pkg.Name}
 	case "dotnet":
 		plan.Command = []string{"dotnet", "tool", "uninstall", "--global", pkg.Name}
+	case "dart":
+		plan.Command = []string{"dart", "pub", "global", "deactivate", pkg.Name}
 	case "cargo":
 		plan.Command = []string{"cargo", "uninstall", pkg.Name}
 	case "gem":
@@ -98,6 +100,8 @@ func sameEcosystem(manager, ecosystem string) bool {
 		return ecosystem == "php" || ecosystem == "composer"
 	case "dotnet":
 		return ecosystem == "dotnet" || ecosystem == "nuget"
+	case "dart":
+		return ecosystem == "dart" || ecosystem == "pub"
 	default:
 		return false
 	}

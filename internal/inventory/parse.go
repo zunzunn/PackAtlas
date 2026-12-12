@@ -228,3 +228,20 @@ func parseDotnetTools(data []byte) ([]Package, error) {
 	}
 	return packages, scanner.Err()
 }
+
+// parseDartGlobal reads one activated package and version per line.
+func parseDartGlobal(data []byte) ([]Package, error) {
+	packages := []Package{}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) == 0 {
+			continue
+		}
+		if len(fields) < 2 || fields[0] == "" || fields[1] == "" {
+			return nil, fmt.Errorf("unrecognized dart pub global entry: %q", scanner.Text())
+		}
+		packages = append(packages, Package{Manager: "dart", Name: fields[0], Version: fields[1], Scope: "global"})
+	}
+	return packages, scanner.Err()
+}
