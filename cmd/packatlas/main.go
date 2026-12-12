@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/zunzunn/PackAtlas/internal/scan"
@@ -29,6 +30,8 @@ func run(args []string) int {
 		return scanCommand(args[1:])
 	case "find":
 		return findCommand(args[1:])
+	case "deps":
+		return depsCommand(args[1:])
 	case "env":
 		return envCommand(args[1:])
 	case "installed":
@@ -48,6 +51,7 @@ func usage() {
 Usage:
   packatlas scan [directory] [--json]   Discover projects and declared dependencies
   packatlas find <package> [directory]  Show projects using a package
+  packatlas deps [directory]            List declared dependencies by project
   packatlas env help                    Manage local environment profiles
   packatlas installed [--json]          List globally installed packages
   packatlas remove <manager> <name> [directory] [--yes]  Preview or run removal
@@ -98,7 +102,7 @@ func findCommand(args []string) int {
 	found := false
 	for _, project := range projects {
 		for _, dependency := range project.Dependencies {
-			if strings.ToLower(dependency.Name) == name {
+			if sameName(project.Ecosystem, dependency.Name, name) {
 				fmt.Printf("%s  [%s]  %s\n", displayPath(root, project.Path), project.Ecosystem, dependency.Version)
 				found = true
 			}
@@ -106,6 +110,40 @@ func findCommand(args []string) int {
 	}
 	if !found {
 		fmt.Printf("No projects use %s.\n", args[0])
+	}
+	return 0
+}
+
+func depsCommand(args []string) int {
+	if len(args) > 1 {
+		return fail(errors.New("usage: packatlas deps [directory]"))
+	}
+	root := "."
+	if len(args) == 1 {
+		root = args[0]
+	}
+	projects, err := scan.Scan(root)
+	if err != nil {
+		return fail(err)
+	}
+	for _, project := range projects {
+		fmt.Printf("%s [%s]\n", project.Manifest, project.Ecosystem)
+		for _, dependency := range project.Dependencies {
+			label := dependency.Name
+			if dependency.Version != "" {
+				label += " " + dependency.Version
+			}
+			if dependency.Group != "" {
+				label += " (" + dependency.Group + ")"
+			}
+			if !dependency.Direct {
+				label += " (indirect)"
+			}
+			fmt.Printf("  %s\n", label)
+		}
+	}
+	if len(projects) == 0 {
+		fmt.Println("No supported project manifests found.")
 	}
 	return 0
 }
@@ -145,6 +183,15 @@ func displayPath(root, path string) string {
 		return filepath.Base(absRoot)
 	}
 	return rel
+}
+
+var pythonSeparator = regexp.MustCompile(`[-_.]+`)
+
+func sameName(ecosystem, left, right string) bool {
+	if ecosystem == "python" {
+		return pythonSeparator.ReplaceAllString(strings.ToLower(left), "-") == pythonSeparator.ReplaceAllString(strings.ToLower(right), "-")
+	}
+	return strings.EqualFold(left, right)
 }
 
 func fail(err error) int { fmt.Fprintln(os.Stderr, "packatlas:", err); return 1 }

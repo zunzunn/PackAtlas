@@ -21,6 +21,7 @@ Alternatively, run it from the checkout with `go run ./cmd/packatlas`.
 ```sh
 packatlas scan ~/code
 packatlas scan ~/code --json
+packatlas deps ~/code
 packatlas find react ~/code
 ```
 
@@ -42,6 +43,8 @@ Installed package discovery supports global npm packages, Python `pip` and `pipx
 
 ```sh
 packatlas env create my-app
+packatlas env clone my-app my-app-staging
+packatlas env path
 printf '%s' 'postgres://localhost/app' | packatlas env set my-app DATABASE_URL --stdin
 packatlas env keys my-app
 packatlas env check my-app .env.example
