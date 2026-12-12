@@ -22,6 +22,11 @@ func envCommand(args []string) int {
 	}
 	store := envs.NewStore(dir)
 	switch args[0] {
+	case "path":
+		if len(args) != 1 {
+			return envUsageError()
+		}
+		fmt.Println(dir)
 	case "list":
 		if len(args) != 1 {
 			return envUsageError()
@@ -39,7 +44,9 @@ func envCommand(args []string) int {
 		}
 		return envResult(store.Create(args[1]))
 	case "clone":
-		if len(args) != 3 { return envUsageError() }
+		if len(args) != 3 {
+			return envUsageError()
+		}
 		return envResult(store.Clone(args[1], args[2]))
 	case "keys":
 		if len(args) != 2 {
@@ -163,6 +170,7 @@ func envResult(err error) int {
 func envUsageError() int { envUsage(); return 2 }
 func envUsage() {
 	fmt.Print(`Usage:
+  packatlas env path
   packatlas env list
   packatlas env create <profile>
   packatlas env clone <source> <new-profile>
