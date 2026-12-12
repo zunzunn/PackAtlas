@@ -42,7 +42,9 @@ func TestParsers(t *testing.T) {
 	cases := []struct{ name, input, want string }{
 		{"go.mod", "module example.com/a\nrequire (\n github.com/a/b v1.2.3\n github.com/c/d v2.0.0 // indirect\n)\n", "github.com/a/b"},
 		{"Cargo.toml", "[dependencies]\nserde = { version = \"1.0\", features = [\"derive\"] }\n", "serde"},
+		{"Cargo.toml", "[dependencies.serde]\nversion = \"1.0\"\nfeatures = [\"derive\"]\n", "serde"},
 		{"pyproject.toml", "[project]\ndependencies = [\"httpx>=0.27\", \"pydantic==2\"]\n", "httpx"},
+		{"pyproject.toml", "[project]\ndependencies = [\"httpx>=0.27,<1\", \"pydantic==2\"]\n", "httpx"},
 		{"Gemfile", "source 'https://rubygems.org'\ngem 'rails', '~> 8.0'\n", "rails"},
 		{"composer.json", `{"require":{"php":"^8.2","monolog/monolog":"^3"}}`, "monolog/monolog"},
 		{"pom.xml", `<project><dependencies><dependency><groupId>org.example</groupId><artifactId>lib</artifactId><version>1.0</version></dependency></dependencies></project>`, "org.example:lib"},

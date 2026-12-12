@@ -204,6 +204,13 @@ func parseCargo(data []byte) ([]Dependency, error) {
 	sections := tomlSections(data)
 	var out []Dependency
 	for section, body := range sections {
+		for _, prefix := range []string{"dependencies.", "dev-dependencies.", "build-dependencies."} {
+			if strings.HasPrefix(section, prefix) {
+				name := strings.TrimPrefix(section, prefix)
+				version := unquote(tomlKeys(body)["version"])
+				out = append(out, Dependency{Name: name, Version: version, Direct: true, Group: strings.TrimSuffix(prefix, ".")})
+			}
+		}
 		group := ""
 		if section == "dependencies" || section == "dev-dependencies" || section == "build-dependencies" {
 			group = section
@@ -259,24 +266,34 @@ func tomlKeys(body string) map[string]string {
 }
 
 func tomlArray(body, key string) []string {
-	idx := strings.Index(body, key)
-	if idx < 0 {
+	assignment := regexp.MustCompile(`(?m)^\s*` + regexp.QuoteMeta(key) + `\s*=\s*`)
+	loc := assignment.FindStringIndex(body)
+	if loc == nil {
 		return nil
 	}
-	rest := body[idx+len(key):]
-	eq := strings.Index(rest, "=")
-	if eq < 0 {
-		return nil
-	}
-	rest = strings.TrimSpace(rest[eq+1:])
+	rest := strings.TrimSpace(body[loc[1]:])
 	if !strings.HasPrefix(rest, "[") {
 		return nil
 	}
-	end := strings.Index(rest, "]")
-	if end < 0 {
-		return nil
+	var items []string
+	start := 1
+	quote := byte(0)
+	for i := 1; i < len(rest); i++ {
+		switch {
+		case quote != 0:
+			if rest[i] == quote && (i == 0 || rest[i-1] != '\\') {
+				quote = 0
+			}
+		case rest[i] == '\'' || rest[i] == '"':
+			quote = rest[i]
+		case rest[i] == ',':
+			items = append(items, rest[start:i])
+			start = i + 1
+		case rest[i] == ']':
+			items = append(items, rest[start:i])
+			i = len(rest)
+		}
 	}
-	items := strings.Split(rest[1:end], ",")
 	var out []string
 	for _, item := range items {
 		item = unquote(strings.TrimSpace(item))
