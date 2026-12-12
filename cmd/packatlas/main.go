@@ -13,6 +13,8 @@ import (
 	"github.com/zunzunn/PackAtlas/internal/scan"
 )
 
+var version = "dev"
+
 func main() { os.Exit(run(os.Args[1:])) }
 
 func run(args []string) int {
@@ -25,7 +27,7 @@ func run(args []string) int {
 		usage()
 		return 0
 	case "version", "--version":
-		fmt.Println("packatlas dev")
+		fmt.Println("packatlas " + version)
 		return 0
 	case "scan":
 		return scanCommand(args[1:])

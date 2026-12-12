@@ -10,6 +10,12 @@ Requires Go 1.22 or newer.
 
 PackAtlas currently targets macOS and Linux. Windows support needs testing and an appropriate replacement for Unix file-permission checks in environment profile storage.
 
+Tagged builds are published on [GitHub Releases](https://github.com/zunzunn/PackAtlas/releases) for macOS and Linux on AMD64 and ARM64, with SHA-256 checksums. You can also install the latest tagged version with:
+
+```sh
+go install github.com/zunzunn/PackAtlas/cmd/packatlas@latest
+```
+
 ```sh
 git clone https://github.com/zunzunn/PackAtlas.git
 cd PackAtlas
