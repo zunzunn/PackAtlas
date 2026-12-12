@@ -75,7 +75,7 @@ func removeCommand(args []string) int {
 	var usages []inventory.Usage
 	for _, project := range projects {
 		for _, dependency := range project.Dependencies {
-			if strings.EqualFold(dependency.Name, target.Name) {
+			if sameName(project.Ecosystem, dependency.Name, target.Name) {
 				usages = append(usages, inventory.Usage{Ecosystem: project.Ecosystem, Name: dependency.Name, Project: project.Path})
 			}
 		}

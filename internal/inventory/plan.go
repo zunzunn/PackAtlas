@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 )
 
@@ -33,7 +34,7 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 		return plan, errors.New("invalid package name")
 	}
 	for _, u := range usages {
-		if sameEcosystem(pkg.Manager, u.Ecosystem) && strings.EqualFold(pkg.Name, u.Name) {
+		if sameEcosystem(pkg.Manager, u.Ecosystem) && samePackageName(pkg.Manager, pkg.Name, u.Name) {
 			plan.UsedBy = append(plan.UsedBy, u.Project)
 		}
 	}
@@ -60,6 +61,15 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 	plan.SafeToSuggest = true
 	plan.Reason = "no references found in scanned projects; review before removal"
 	return plan, nil
+}
+
+var pythonNameSeparator = regexp.MustCompile(`[-_.]+`)
+
+func samePackageName(manager, left, right string) bool {
+	if manager == "pip" || manager == "pipx" {
+		return pythonNameSeparator.ReplaceAllString(strings.ToLower(left), "-") == pythonNameSeparator.ReplaceAllString(strings.ToLower(right), "-")
+	}
+	return strings.EqualFold(left, right)
 }
 
 func sameEcosystem(manager, ecosystem string) bool {

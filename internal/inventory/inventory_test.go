@@ -93,6 +93,16 @@ func TestPlanRemoval(t *testing.T) {
 	}
 }
 
+func TestPlanRemovalNormalizesPythonPackageNames(t *testing.T) {
+	plan, err := PlanRemoval(Package{Manager: "pip", Name: "my-pkg"}, []Usage{{Ecosystem: "python", Name: "my_pkg", Project: "demo"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.SafeToSuggest || !reflect.DeepEqual(plan.UsedBy, []string{"demo"}) {
+		t.Fatalf("plan=%#v", plan)
+	}
+}
+
 func TestPlanRemovalRejectsUnsafeName(t *testing.T) {
 	_, err := PlanRemoval(Package{Manager: "npm", Name: "--prefix=/tmp"}, nil)
 	if err == nil {
