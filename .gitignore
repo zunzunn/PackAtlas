@@ -1,0 +1,7 @@
+/packatlas
+/dist/
+/.env
+/.env.*
+!/.env.example
+!/.env.sample
+/.packatlas/

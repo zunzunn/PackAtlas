@@ -1,1 +1,66 @@
 # PackAtlas
+
+**See which projects use a dependency. Keep local environment profiles in one place.**
+
+PackAtlas is a local, open source CLI for developers working across languages and package managers. It reads project manifests without running installs, shows globally installed developer packages, and helps you inspect a removal before you run a package manager command yourself.
+
+## Install from source
+
+Requires Go 1.22 or newer.
+
+```sh
+git clone https://github.com/zunzunn/PackAtlas.git
+cd PackAtlas
+go install ./cmd/packatlas
+```
+
+Alternatively, run it from the checkout with `go run ./cmd/packatlas`.
+
+## Map your projects
+
+```sh
+packatlas scan ~/code
+packatlas scan ~/code --json
+packatlas find react ~/code
+```
+
+The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, and `pom.xml`. It reports declarations, not the full resolved dependency tree. It skips common generated directories and never follows symlinks.
+
+## Inspect installed packages
+
+```sh
+packatlas installed
+packatlas installed --json
+packatlas remove npm typescript ~/code
+```
+
+Installed package discovery supports global npm packages, Python `pip` and `pipx`, Cargo installs, RubyGems, and global Composer packages when their CLIs are available. The `remove` command **only previews** a native uninstall command and displays references found in the directory you scanned. It does not uninstall anything. An empty reference list does not prove a package is unused: projects outside the scanned directory and dynamic imports may still need it.
+
+## Manage environment profiles
+
+```sh
+packatlas env create my-app
+printf '%s' 'postgres://localhost/app' | packatlas env set my-app DATABASE_URL --stdin
+packatlas env keys my-app
+packatlas env check my-app .env.example
+packatlas env run my-app -- go test ./...
+packatlas env export my-app --to .env
+```
+
+`env set` reads values from standard input so they do not appear as command arguments in shell history. `env keys` lists names without values. `env get` and `env export` deliberately print values, so use them with care. `env import my-app .env` adds keys from an existing dotenv file without replacing existing keys. `env delete my-app --yes` removes a profile.
+
+Profiles live in your user configuration directory under `packatlas/envs`, with a private directory and owner-only files. **Values are stored as plaintext, not encrypted.** Use your operating system's disk encryption and avoid storing high-value production credentials here. Exports created with `--to` refuse to overwrite existing files.
+
+## Development
+
+```sh
+go test ./...
+go vet ./...
+go build ./cmd/packatlas
+```
+
+PackAtlas uses the Go standard library. Contributions for additional manifest formats and package managers are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
