@@ -48,6 +48,7 @@ packatlas deps ~/code
 packatlas find react ~/code
 packatlas info react ~/code
 packatlas info react ~/code --json
+packatlas report ~/code --out dependency-report.html
 packatlas drift ~/code
 
 # Save locations once, then search all of them:
@@ -61,6 +62,8 @@ The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`
 Python `requirements.txt` scans follow nested `-r` includes inside the scanned root. Cycles, missing includes, symlinked includes, and paths outside the root produce an error.
 
 `drift` reports packages with different declared version strings across projects in the same ecosystem; Maven and Gradle coordinates are compared together. It does not resolve version ranges or claim the installed versions differ.
+
+`report` writes a searchable, self-contained HTML file with declarations and detected local versions. It refuses to overwrite an existing file and does not include environment profile values.
 
 `packatlas roots list` shows saved scan directories; `packatlas roots remove <directory>` removes one. `--all` scans the saved roots in order. Stale or unreadable roots produce an error so a partial result is never mistaken for a complete map.
 
