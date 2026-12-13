@@ -31,7 +31,7 @@ func List(projects []scan.Project, root string) ([]Package, error) {
 	var out []Package
 	seen := map[string]bool{}
 	for _, project := range projects {
-		if project.Ecosystem != "npm" && project.Ecosystem != "python" {
+		if project.Ecosystem != "npm" && project.Ecosystem != "python" && project.Ecosystem != "php" {
 			continue
 		}
 		if filepath.IsAbs(project.Path) {
@@ -50,8 +50,10 @@ func List(projects []scan.Project, root string) ([]Package, error) {
 		var packages []Package
 		if project.Ecosystem == "npm" {
 			packages, err = listNPM(project.Path, projectDir)
-		} else {
+		} else if project.Ecosystem == "python" {
 			packages, err = listPython(project.Path, projectDir)
+		} else {
+			packages, err = listComposer(project.Path, projectDir)
 		}
 		if err != nil {
 			return nil, err
