@@ -39,6 +39,8 @@ func run(args []string) int {
 		return reportCommand(args[1:])
 	case "check":
 		return checkCommand(args[1:])
+	case "space":
+		return spaceCommand(args[1:])
 	case "deps":
 		return depsCommand(args[1:])
 	case "drift":
@@ -69,6 +71,7 @@ Usage:
   packatlas info <package> [directory|--all] [--json]  Show package details
   packatlas report [directory|--all] --out <file.html>  Write a local HTML report
   packatlas check [directory|--all] [--json]  Check local direct installations
+  packatlas space [directory|--all] [--json]  Measure local dependency storage
   packatlas deps [directory|--all]      List declared dependencies by project
   packatlas drift [directory|--all]     Show conflicting declared versions
   packatlas roots help                  Manage saved scan directories
