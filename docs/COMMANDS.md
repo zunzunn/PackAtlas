@@ -25,8 +25,8 @@ PackAtlas runs locally. `directory` defaults to the current directory. Commands 
 | `packatlas local [directory\|--all] [--json]` | Installed top-level Node and Python packages found in projects. |
 | `packatlas remove <manager> <package> [directory]` | Preview a global uninstall command and known project references. |
 | `packatlas remove <manager> <package> <directory> --yes` | Run the command if the scanned directory has no matching declaration. |
-| `packatlas local remove <npm\|python> <package> <project-dir>` | Preview removal of a directly declared local package. |
-| `packatlas local remove <npm\|python> <package> <project-dir> --yes` | Run the native package manager command. |
+| `packatlas local remove <npm\|python\|php> <package> <project-dir>` | Preview removal of a directly declared local package. |
+| `packatlas local remove <npm\|python\|php> <package> <project-dir> --yes` | Run the native package manager command. |
 
 The global removal check only sees declarations under the directory you pass. Review the proposed command and scope before using `--yes`. Local Python removal does not edit the project's requirements file.
 

@@ -77,9 +77,9 @@ packatlas remove npm typescript ~/code
 packatlas remove npm typescript ~/code --yes
 ```
 
-`installed` checks npm, pnpm, Yarn Classic, Python `pip`, `pipx`, and `uv` tools, Cargo, RubyGems, global Composer packages, Homebrew formulae and casks, global .NET tools, and Dart global packages when their CLIs are available. `local` reads actual top-level packages from Node `node_modules` and Python `.venv` or `venv` directories. It follows pnpm package links only when they resolve inside the project's own `node_modules` tree. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
+`installed` checks npm, pnpm, Yarn Classic, Python `pip`, `pipx`, and `uv` tools, Cargo, RubyGems, global Composer packages, Homebrew formulae and casks, global .NET tools, and Dart global packages when their CLIs are available. `local` reads actual top-level packages from Node `node_modules`, Python `.venv` or `venv`, and Composer `vendor/composer/installed.json`. It follows pnpm package links only when they resolve inside the project's own `node_modules` tree. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
 
-`local remove` previews a package manager command for a directly declared, locally installed package. It detects pnpm and Yarn lockfiles for Node projects and uses the virtual environment's Python for Python projects. Add `--yes` to run it. For Python, uninstalling the package does not edit `requirements.txt` or `pyproject.toml`.
+`local remove` previews a package manager command for a directly declared, locally installed package. It detects pnpm and Yarn lockfiles for Node projects, uses the virtual environment's Python for Python projects, and uses Composer for PHP projects. Add `--yes` to run it. For Python, uninstalling the package does not edit `requirements.txt` or `pyproject.toml`.
 
 The `remove` command previews a native uninstall command and displays references found in the directory you scanned. It runs the command only with `--yes`, and refuses removal when it finds a reference. An empty reference list does not prove a package is unused: projects outside the scanned directory and dynamic imports may still need it. For `pip`, PackAtlas inspects the `python3` interpreter on your path, which may be a virtual environment.
 
