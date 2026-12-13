@@ -56,3 +56,15 @@ func TestScanArgsRejectsConflictingRoots(t *testing.T) {
 		t.Fatal("accepted both a directory and --all")
 	}
 }
+
+func TestSubcommandHelp(t *testing.T) {
+	if code := run([]string{"help", "scan"}); code != 0 {
+		t.Fatalf("help scan exit=%d", code)
+	}
+	if code := run([]string{"scan", "--help"}); code != 0 {
+		t.Fatalf("scan help exit=%d", code)
+	}
+	if code := run([]string{"help", "missing"}); code != 1 {
+		t.Fatalf("unknown help exit=%d", code)
+	}
+}

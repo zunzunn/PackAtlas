@@ -2,6 +2,8 @@
 
 PackAtlas runs locally. `directory` defaults to the current directory. Commands that accept `--all` use directories saved by `roots add`.
 
+Run `packatlas help <command>` or `packatlas <command> --help` for a short command synopsis.
+
 ## Projects and dependencies
 
 | Command | Result |

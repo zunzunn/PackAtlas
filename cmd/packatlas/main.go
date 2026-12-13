@@ -22,6 +22,12 @@ func run(args []string) int {
 		usage()
 		return 0
 	}
+	if args[0] == "help" && len(args) == 2 {
+		return commandHelp(args[1])
+	}
+	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
+		return commandHelp(args[0])
+	}
 	switch args[0] {
 	case "help", "-h", "--help":
 		usage()
@@ -64,6 +70,39 @@ func run(args []string) int {
 		usage()
 		return 2
 	}
+}
+
+func commandHelp(name string) int {
+	switch name {
+	case "env":
+		envUsage()
+		return 0
+	case "roots":
+		rootsUsage()
+		return 0
+	}
+	commands := map[string]string{
+		"scan":      "scan [directory|--all] [--json] — discover project manifests",
+		"deps":      "deps [directory|--all] — list declared dependencies",
+		"find":      "find <package> [directory|--all] — find exact package declarations",
+		"search":    "search <text> [directory|--all] [--json] — search package names",
+		"info":      "info <package> [directory|--all] [--json] — combine declarations and installations",
+		"drift":     "drift [directory|--all] — compare declared versions",
+		"installed": "installed [--json] — inspect global package managers",
+		"local":     "local [directory|--all] [--json] — inspect project-local packages",
+		"remove":    "remove <manager> <package> [directory] [--yes] — preview or run global removal",
+		"check":     "check [directory|--all] [--json] — check local direct installations",
+		"space":     "space [directory|--all] [--json] — measure local dependency storage",
+		"clean":     "clean <project-dir> <kind> [--yes] — preview or remove local dependency storage",
+		"report":    "report [directory|--all] --out <file.html> — write a local HTML report",
+		"version":   "version — show the current version",
+	}
+	line, ok := commands[name]
+	if !ok {
+		return fail(fmt.Errorf("unknown command: %s", name))
+	}
+	fmt.Println("Usage: packatlas " + line)
+	return 0
 }
 
 func usage() {
