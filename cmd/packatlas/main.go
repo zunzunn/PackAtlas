@@ -35,6 +35,8 @@ func run(args []string) int {
 		return findCommand(args[1:])
 	case "info":
 		return infoCommand(args[1:])
+	case "report":
+		return reportCommand(args[1:])
 	case "deps":
 		return depsCommand(args[1:])
 	case "drift":
@@ -63,6 +65,7 @@ Usage:
   packatlas scan [directory|--all] [--json]  Discover projects
   packatlas find <package> [directory|--all] Show projects using a package
   packatlas info <package> [directory|--all] [--json]  Show package details
+  packatlas report [directory|--all] --out <file.html>  Write a local HTML report
   packatlas deps [directory|--all]      List declared dependencies by project
   packatlas drift [directory|--all]     Show conflicting declared versions
   packatlas roots help                  Manage saved scan directories
