@@ -48,6 +48,7 @@ packatlas scan ~/code
 packatlas scan ~/code --json
 packatlas deps ~/code
 packatlas find react ~/code
+packatlas search auth ~/code
 packatlas info react ~/code
 packatlas info react ~/code --json
 packatlas report ~/code --out dependency-report.html

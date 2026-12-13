@@ -10,6 +10,7 @@ PackAtlas runs locally. `directory` defaults to the current directory. Commands 
 | `packatlas deps [directory\|--all]` | Every declared dependency, grouped by manifest. |
 | `packatlas find <package> [directory\|--all]` | Manifests declaring a package. |
 | `packatlas info <package> [directory\|--all] [--json]` | Declarations plus local and global installations. |
+| `packatlas search <text> [directory\|--all] [--json]` | Case-insensitive package name search with project counts. |
 | `packatlas report [directory\|--all] --out <file.html>` | A searchable local HTML dependency report. |
 | `packatlas check [directory\|--all] [--json]` | Direct package installation status; exits 1 when required packages are missing. |
 | `packatlas space [directory\|--all] [--json]` | Size of local dependency directories, largest first. |
