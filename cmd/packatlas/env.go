@@ -49,6 +49,11 @@ func envCommand(args []string) int {
 			return envUsageError()
 		}
 		return envResult(store.Clone(args[1], args[2]))
+	case "rename":
+		if len(args) != 3 {
+			return envUsageError()
+		}
+		return envResult(store.Rename(args[1], args[2]))
 	case "diff":
 		if len(args) != 3 {
 			return envUsageError()
@@ -116,21 +121,41 @@ func envCommand(args []string) int {
 		}
 		fmt.Printf("Imported %d keys.\n", count)
 	case "check":
-		if len(args) != 3 {
+		if len(args) != 3 && !(len(args) == 4 && args[3] == "--extra") {
 			return envUsageError()
 		}
 		missing, err := store.Missing(args[1], args[2])
 		if err != nil {
 			return fail(err)
 		}
-		if len(missing) == 0 {
-			fmt.Println("All example keys are present.")
-			return 0
+		if len(missing) > 0 {
+			fmt.Println("Missing keys:")
 		}
 		for _, key := range missing {
-			fmt.Println(key)
+			fmt.Println("  " + key)
 		}
-		return 1
+		if len(args) == 4 {
+			extra, err := store.Extra(args[1], args[2])
+			if err != nil {
+				return fail(err)
+			}
+			if len(extra) > 0 {
+				fmt.Println("Extra keys:")
+			}
+			for _, key := range extra {
+				fmt.Println("  " + key)
+			}
+		}
+		if len(missing) > 0 {
+			return 1
+		}
+		if len(missing) == 0 && len(args) == 3 {
+			fmt.Println("All example keys are present.")
+		}
+		if len(missing) == 0 && len(args) == 4 {
+			fmt.Println("All required keys are present.")
+		}
+		return 0
 	case "run":
 		if len(args) < 4 || args[2] != "--" {
 			return envUsageError()
@@ -224,6 +249,7 @@ func envUsage() {
   packatlas env list
   packatlas env create <profile>
   packatlas env clone <source> <new-profile>
+  packatlas env rename <old-profile> <new-profile>
   packatlas env diff <profile> <profile>
   packatlas env keys <profile>
   packatlas env set <profile> <KEY> --stdin
@@ -232,7 +258,7 @@ func envUsage() {
   packatlas env export <profile>
   packatlas env export <profile> --to <file>
   packatlas env import <profile> <.env file>
-  packatlas env check <profile> <.env.example>
+  packatlas env check <profile> <.env.example> [--extra]
   packatlas env run <profile> -- <command> [args...]
   packatlas env delete <profile> --yes
 
