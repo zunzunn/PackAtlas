@@ -62,7 +62,7 @@ func usage() {
 Usage:
   packatlas scan [directory|--all] [--json]  Discover projects
   packatlas find <package> [directory|--all] Show projects using a package
-  packatlas info <package> [directory|--all] Show declarations and installations
+  packatlas info <package> [directory|--all] [--json]  Show package details
   packatlas deps [directory|--all]      List declared dependencies by project
   packatlas drift [directory|--all]     Show conflicting declared versions
   packatlas roots help                  Manage saved scan directories
