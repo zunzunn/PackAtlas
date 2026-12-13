@@ -10,7 +10,7 @@ Run `packatlas help <command>` or `packatlas <command> --help` for a short comma
 | --- | --- |
 | `packatlas scan [directory\|--all] [--json]` | Project manifests and dependency counts; JSON includes declarations. |
 | `packatlas deps [directory\|--all]` | Every declared dependency, grouped by manifest. |
-| `packatlas find <package> [directory\|--all]` | Manifests declaring a package. |
+| `packatlas find <package> [directory\|--all] [--json]` | Manifests declaring a package, with optional JSON output. |
 | `packatlas info <package> [directory\|--all] [--json]` | Declarations plus local and global installations. |
 | `packatlas search <text> [directory\|--all] [--json]` | Case-insensitive package name search with project counts. |
 | `packatlas report [directory\|--all] --out <file.html>` | A searchable local HTML dependency report. |

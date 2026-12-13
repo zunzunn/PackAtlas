@@ -48,6 +48,7 @@ packatlas scan ~/code
 packatlas scan ~/code --json
 packatlas deps ~/code
 packatlas find react ~/code
+packatlas find react ~/code --json
 packatlas search auth ~/code
 packatlas info react ~/code
 packatlas info react ~/code --json
@@ -63,7 +64,7 @@ packatlas roots add ~/work
 packatlas find react --all
 ```
 
-The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`/`requirements.in`, `Pipfile`, `setup.cfg`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, `pom.xml`, Gradle `build.gradle`/`build.gradle.kts`, `.csproj`, Deno `deno.json`/`deno.jsonc`, Dart `pubspec.yaml`, `vcpkg.json`, `conanfile.txt`, Julia `Project.toml`, and R `DESCRIPTION`. It reports declarations, not the full resolved dependency tree. Gradle scanning recognizes literal Maven coordinates; computed expressions and version catalogs are not evaluated. It skips common generated directories and never follows symlinks.
+The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`/`requirements.in`, `Pipfile`, `setup.cfg`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, `pom.xml`, Gradle `build.gradle`/`build.gradle.kts`, `.csproj`, Deno `deno.json`/`deno.jsonc`, Dart `pubspec.yaml`, `vcpkg.json`, `conanfile.txt`, Julia `Project.toml`, R `DESCRIPTION`, and Swift `Package.swift`. It reports declarations, not the full resolved dependency tree. Gradle scanning recognizes literal Maven coordinates; computed expressions and version catalogs are not evaluated. It skips common generated directories and never follows symlinks.
 
 Python `requirements.txt` scans follow nested `-r` includes inside the scanned root. Cycles, missing includes, symlinked includes, and paths outside the root produce an error.
 
@@ -93,7 +94,7 @@ packatlas remove npm typescript ~/code
 packatlas remove npm typescript ~/code --yes
 ```
 
-`installed` checks npm, pnpm, Yarn Classic, Python `pip`, `pipx`, and `uv` tools, Cargo, RubyGems, global Composer packages, Homebrew formulae and casks, global .NET tools, and Dart global packages when their CLIs are available. `local` reads actual top-level packages from Node `node_modules`, Python `.venv` or `venv`, and Composer `vendor/composer/installed.json`. It follows pnpm package links only when they resolve inside the project's own `node_modules` tree. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
+`installed` checks npm, pnpm, Yarn Classic, Bun, Python `pip`, `pipx`, and `uv` tools, Cargo, RubyGems, global Composer packages, Homebrew formulae and casks, global .NET tools, and Dart global packages when their CLIs are available. `local` reads actual top-level packages from Node `node_modules`, Python `.venv` or `venv`, and Composer `vendor/composer/installed.json`. It follows pnpm package links only when they resolve inside the project's own `node_modules` tree. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
 
 `local remove` previews a package manager command for a directly declared, locally installed package. It detects pnpm and Yarn lockfiles for Node projects, uses the virtual environment's Python for Python projects, and uses Composer for PHP projects. Add `--yes` to run it. For Python, uninstalling the package does not edit `requirements.txt` or `pyproject.toml`.
 

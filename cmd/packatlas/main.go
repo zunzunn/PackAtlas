@@ -84,7 +84,7 @@ func commandHelp(name string) int {
 	commands := map[string]string{
 		"scan":      "scan [directory|--all] [--json] — discover project manifests",
 		"deps":      "deps [directory|--all] — list declared dependencies",
-		"find":      "find <package> [directory|--all] — find exact package declarations",
+		"find":      "find <package> [directory|--all] [--json] — find exact package declarations",
 		"search":    "search <text> [directory|--all] [--json] — search package names",
 		"info":      "info <package> [directory|--all] [--json] — combine declarations and installations",
 		"drift":     "drift [directory|--all] — compare declared versions",
@@ -110,7 +110,7 @@ func usage() {
 
 Usage:
   packatlas scan [directory|--all] [--json]  Discover projects
-  packatlas find <package> [directory|--all] Show projects using a package
+  packatlas find <package> [directory|--all] [--json]  Show projects using a package
   packatlas info <package> [directory|--all] [--json]  Show package details
   packatlas search <text> [directory|--all] [--json]  Search package names
   packatlas report [directory|--all] --out <file.html>  Write a local HTML report
@@ -156,29 +156,44 @@ func scanCommand(args []string) int {
 	return 0
 }
 
+type findHit struct {
+	Project   string `json:"project"`
+	Ecosystem string `json:"ecosystem"`
+	Name      string `json:"name"`
+	Version   string `json:"version"`
+	Group     string `json:"group,omitempty"`
+}
+
 func findCommand(args []string) int {
-	if len(args) == 0 || len(args) > 2 {
-		return fail(errors.New("usage: packatlas find <package> [directory]"))
+	if len(args) == 0 {
+		return fail(errors.New("usage: packatlas find <package> [directory|--all] [--json]"))
 	}
 	name := strings.ToLower(args[0])
-	root := "."
-	if len(args) == 2 {
-		root = args[1]
+	root, jsonOutput, err := scanArgs(args[1:])
+	if err != nil {
+		return fail(err)
 	}
 	projects, err := scanProjects(root)
 	if err != nil {
 		return fail(err)
 	}
-	found := false
+	hits := make([]findHit, 0)
 	for _, project := range projects {
 		for _, dependency := range project.Dependencies {
 			if sameName(project.Ecosystem, dependency.Name, name) {
-				fmt.Printf("%s  [%s]  %s\n", displayPath(root, project.Path), project.Ecosystem, dependency.Version)
-				found = true
+				hits = append(hits, findHit{Project: project.Path, Ecosystem: project.Ecosystem, Name: dependency.Name, Version: dependency.Version, Group: dependency.Group})
 			}
 		}
 	}
-	if !found {
+	if jsonOutput {
+		encoder := json.NewEncoder(os.Stdout)
+		encoder.SetIndent("", "  ")
+		return envResult(encoder.Encode(hits))
+	}
+	for _, hit := range hits {
+		fmt.Printf("%s  [%s]  %s\n", displayPath(root, hit.Project), hit.Ecosystem, hit.Version)
+	}
+	if len(hits) == 0 {
 		fmt.Printf("No projects use %s.\n", args[0])
 	}
 	return 0
