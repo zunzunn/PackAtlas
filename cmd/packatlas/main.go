@@ -35,6 +35,8 @@ func run(args []string) int {
 		return findCommand(args[1:])
 	case "info":
 		return infoCommand(args[1:])
+	case "search":
+		return searchCommand(args[1:])
 	case "report":
 		return reportCommand(args[1:])
 	case "check":
@@ -71,6 +73,7 @@ Usage:
   packatlas scan [directory|--all] [--json]  Discover projects
   packatlas find <package> [directory|--all] Show projects using a package
   packatlas info <package> [directory|--all] [--json]  Show package details
+  packatlas search <text> [directory|--all] [--json]  Search package names
   packatlas report [directory|--all] --out <file.html>  Write a local HTML report
   packatlas check [directory|--all] [--json]  Check local direct installations
   packatlas space [directory|--all] [--json]  Measure local dependency storage
