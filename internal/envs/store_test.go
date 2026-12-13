@@ -77,6 +77,26 @@ func TestPermissionsAndValidation(t *testing.T) {
 	}
 }
 
+func TestCreateNeverReplacesExistingProfile(t *testing.T) {
+	s := NewStore(filepath.Join(t.TempDir(), "profiles"))
+	if err := s.Create("dev"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("dev", "TOKEN", "keep-me"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Create("dev"); err == nil {
+		t.Fatal("duplicate create succeeded")
+	}
+	value, ok, err := s.Get("dev", "TOKEN")
+	if err != nil || !ok || value != "keep-me" {
+		t.Fatalf("existing data changed: value=%q ok=%v err=%v", value, ok, err)
+	}
+	if matches, err := filepath.Glob(filepath.Join(s.Dir, ".packatlas-*")); err != nil || len(matches) != 0 {
+		t.Fatalf("temporary files remain: %v, %v", matches, err)
+	}
+}
+
 func TestRenderMissingAndExport(t *testing.T) {
 	dir := t.TempDir()
 	s := NewStore(filepath.Join(dir, "profiles"))

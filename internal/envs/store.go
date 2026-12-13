@@ -112,15 +112,9 @@ func (s Store) Create(name string) error {
 	if err := ensureDir(filepath.Dir(path)); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	if _, err := f.WriteString("{}\n"); err != nil {
-		return err
-	}
-	return f.Sync()
+	// Publish only a complete, synced file. A failed write must never leave a
+	// half-created profile that future commands mistake for valid state.
+	return writePrivateFileExclusive(path, []byte("{}\n"))
 }
 
 // Names lists profile names without reading or displaying secret values.
