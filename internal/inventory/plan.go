@@ -3,7 +3,9 @@ package inventory
 import (
 	"errors"
 	"regexp"
+	"sort"
 	"strings"
+	"unicode"
 )
 
 // Usage links a package name and ecosystem to a project. The caller builds it
@@ -30,14 +32,17 @@ var ErrUnknownManager = errors.New("unsupported package manager")
 // local project imports may be dynamic and an empty UsedBy is not proof of safety.
 func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 	plan := RemovalPlan{Package: pkg}
-	if pkg.Name == "" || strings.HasPrefix(pkg.Name, "-") || strings.ContainsAny(pkg.Name, " \t\r\n") {
+	if !validPackageName(pkg.Name) {
 		return plan, errors.New("invalid package name")
 	}
+	seenProjects := map[string]bool{}
 	for _, u := range usages {
-		if sameEcosystem(pkg.Manager, u.Ecosystem) && samePackageName(pkg.Manager, pkg.Name, u.Name) {
+		if sameEcosystem(pkg.Manager, u.Ecosystem) && samePackageName(pkg.Manager, pkg.Name, u.Name) && !seenProjects[u.Project] {
 			plan.UsedBy = append(plan.UsedBy, u.Project)
+			seenProjects[u.Project] = true
 		}
 	}
+	sort.Strings(plan.UsedBy)
 	switch pkg.Manager {
 	case "npm":
 		plan.Command = []string{"npm", "uninstall", "--global", "--", pkg.Name}
@@ -73,8 +78,20 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 		return plan, nil
 	}
 	plan.SafeToSuggest = true
-	plan.Reason = "no references found in scanned projects; review before removal"
+	plan.Reason = "no references found in scanned projects; other projects and system dependencies may still use this package"
 	return plan, nil
+}
+
+func validPackageName(name string) bool {
+	if name == "" || name == "." || name == ".." || strings.HasPrefix(name, "-") || strings.HasPrefix(name, "/") {
+		return false
+	}
+	for _, ch := range name {
+		if unicode.IsControl(ch) || unicode.IsSpace(ch) {
+			return false
+		}
+	}
+	return true
 }
 
 var pythonNameSeparator = regexp.MustCompile(`[-_.]+`)

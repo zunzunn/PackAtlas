@@ -185,8 +185,11 @@ func parseBrew(data []byte, manager string) ([]Package, error) {
 	scanner := bufio.NewScanner(bytes.NewReader(data))
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
-		if len(fields) < 2 {
+		if len(fields) == 0 {
 			continue
+		}
+		if len(fields) < 2 || !validPackageName(fields[0]) {
+			return nil, fmt.Errorf("unrecognized Homebrew entry: %q", scanner.Text())
 		}
 		packages = append(packages, Package{Manager: manager, Name: fields[0], Version: strings.Join(fields[1:], ", "), Scope: "global"})
 	}
@@ -207,7 +210,7 @@ func parseUVTools(data []byte) ([]Package, error) {
 			continue
 		}
 		name, version, ok := strings.Cut(line, " v")
-		if !ok || name == "" || strings.TrimSpace(version) == "" {
+		if !ok || !validPackageName(name) || strings.TrimSpace(version) == "" {
 			return nil, fmt.Errorf("unrecognized uv tool entry: %q", line)
 		}
 		packages = append(packages, Package{Manager: "uv", Name: name, Version: strings.TrimSpace(version), Scope: "isolated"})

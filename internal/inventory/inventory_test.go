@@ -157,8 +157,37 @@ func TestUVToolRejectsUnrecognizedOutput(t *testing.T) {
 }
 
 func TestPlanRemovalRejectsUnsafeName(t *testing.T) {
-	_, err := PlanRemoval(Package{Manager: "npm", Name: "--prefix=/tmp"}, nil)
-	if err == nil {
-		t.Fatal("expected error")
+	for _, name := range []string{"--prefix=/tmp", ".", "..", "/tmp/pkg", "foo\x1b[31m", "foo\nbar", "foo bar"} {
+		_, err := PlanRemoval(Package{Manager: "npm", Name: name}, nil)
+		if err == nil {
+			t.Fatalf("expected invalid package name error for %q", name)
+		}
+	}
+}
+
+func TestPlanRemovalDeduplicatesReferences(t *testing.T) {
+	plan, err := PlanRemoval(Package{Manager: "pip", Name: "requests"}, []Usage{
+		{Ecosystem: "python", Name: "requests", Project: "z"},
+		{Ecosystem: "python", Name: "requests", Project: "a"},
+		{Ecosystem: "pip", Name: "requests", Project: "z"},
+	})
+	if err != nil || !reflect.DeepEqual(plan.UsedBy, []string{"a", "z"}) {
+		t.Fatalf("plan=%#v, err=%v", plan, err)
+	}
+}
+
+func TestMalformedHomebrewEntryIsWarning(t *testing.T) {
+	runner := fakeRunner{results: map[string][]byte{
+		"brew list --formula --versions": []byte("malformed\n"),
+	}}
+	got := Inspector{Runner: runner}.List(context.Background())
+	found := false
+	for _, warning := range got.Warnings {
+		if warning.Manager == "brew-formula" && strings.Contains(warning.Message, "unrecognized Homebrew entry") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("warnings=%#v", got.Warnings)
 	}
 }
