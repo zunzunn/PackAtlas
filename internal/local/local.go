@@ -95,19 +95,26 @@ func listNPM(project, dir string) ([]Package, error) {
 	}
 	var out []Package
 	for _, entry := range entries {
-		if !entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || strings.HasPrefix(entry.Name(), ".") {
+		if strings.HasPrefix(entry.Name(), ".") {
 			continue
 		}
 		if strings.HasPrefix(entry.Name(), "@") {
+			if !entry.IsDir() || entry.Type()&os.ModeSymlink != 0 {
+				continue
+			}
 			scoped, err := os.ReadDir(filepath.Join(modules, entry.Name()))
 			if err != nil {
 				return nil, err
 			}
 			for _, child := range scoped {
-				if !child.IsDir() || child.Type()&os.ModeSymlink != 0 {
+				path, allowed, err := safeNodePackage(modules, filepath.Join(modules, entry.Name(), child.Name()))
+				if err != nil {
+					return nil, err
+				}
+				if !allowed {
 					continue
 				}
-				pkg, ok, err := npmPackage(project, filepath.Join(modules, entry.Name(), child.Name()))
+				pkg, ok, err := npmPackage(project, path)
 				if err != nil {
 					return nil, err
 				}
@@ -117,7 +124,14 @@ func listNPM(project, dir string) ([]Package, error) {
 			}
 			continue
 		}
-		pkg, ok, err := npmPackage(project, filepath.Join(modules, entry.Name()))
+		path, allowed, err := safeNodePackage(modules, filepath.Join(modules, entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+		if !allowed {
+			continue
+		}
+		pkg, ok, err := npmPackage(project, path)
 		if err != nil {
 			return nil, err
 		}
@@ -126,6 +140,31 @@ func listNPM(project, dir string) ([]Package, error) {
 		}
 	}
 	return out, nil
+}
+
+// safeNodePackage follows a package symlink only when it resolves inside the
+// project's own node_modules tree, as pnpm installations commonly do.
+func safeNodePackage(modules, candidate string) (string, bool, error) {
+	canonicalModules, err := filepath.EvalSymlinks(modules)
+	if err != nil {
+		return "", false, err
+	}
+	resolved, err := filepath.EvalSymlinks(candidate)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	rel, err := filepath.Rel(canonicalModules, resolved)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false, nil
+	}
+	info, err := os.Stat(resolved)
+	if err != nil {
+		return "", false, err
+	}
+	return resolved, info.IsDir(), nil
 }
 
 func npmPackage(project, path string) (Package, bool, error) {

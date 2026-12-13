@@ -63,6 +63,28 @@ func TestListSkipsSymlinks(t *testing.T) {
 	}
 }
 
+func TestListAllowsPnpmPackageLinkInsideNodeModules(t *testing.T) {
+	root := t.TempDir()
+	modules := filepath.Join(root, "web", "node_modules")
+	store := filepath.Join(modules, ".pnpm", "react@19.0.0", "node_modules", "react")
+	if err := os.MkdirAll(store, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(store, "package.json"), []byte(`{"name":"react","version":"19.0.0"}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(store, filepath.Join(modules, "react")); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	got, err := List([]scan.Project{{Path: "web", Ecosystem: "npm"}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, []Package{{Project: "web", Ecosystem: "npm", Name: "react", Version: "19.0.0"}}) {
+		t.Fatalf("packages=%#v", got)
+	}
+}
+
 func TestListSkipsSymlinkedInstallDirectory(t *testing.T) {
 	root := t.TempDir()
 	outside := t.TempDir()
