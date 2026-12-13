@@ -44,6 +44,7 @@ var parsers = map[string]parser{
 	"pom.xml":          {"maven", parsePom},
 	"deno.json":        {"deno", parseDeno},
 	"deno.jsonc":       {"deno", parseDeno},
+	"pubspec.yaml":     {"dart", parsePubspec},
 }
 
 func parserFor(name string) (parser, bool) {
