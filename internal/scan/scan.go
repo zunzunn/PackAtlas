@@ -48,6 +48,7 @@ var parsers = map[string]parser{
 	"deno.json":        {"deno", parseDeno},
 	"deno.jsonc":       {"deno", parseDeno},
 	"pubspec.yaml":     {"dart", parsePubspec},
+	"Project.toml":     {"julia", parseJuliaProject},
 	"build.gradle":     {"gradle", parseGradle},
 	"build.gradle.kts": {"gradle", parseGradle},
 	"vcpkg.json":       {"vcpkg", parseVcpkg},
