@@ -4,9 +4,11 @@ package bindings
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
 type Binding struct {
@@ -44,16 +46,39 @@ func canonical(project string) (string, error) {
 }
 
 func (s Store) List() ([]Binding, error) {
-	data, err := os.ReadFile(s.Path)
+	info, err := os.Lstat(s.Path)
 	if errors.Is(err, os.ErrNotExist) {
 		return []Binding{}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("bindings path is not a regular file")
+	}
+	if info.Mode().Perm()&0077 != 0 {
+		return nil, fmt.Errorf("bindings file permissions are too broad; expected 0600")
+	}
+	data, err := os.ReadFile(s.Path)
+	if err != nil {
+		return nil, err
+	}
 	var bindings []Binding
 	if err := json.Unmarshal(data, &bindings); err != nil {
 		return nil, err
+	}
+	if bindings == nil {
+		return nil, fmt.Errorf("bindings file must contain a JSON array")
+	}
+	seen := make(map[string]struct{}, len(bindings))
+	for _, binding := range bindings {
+		if !filepath.IsAbs(binding.Project) || filepath.Clean(binding.Project) != binding.Project || strings.TrimSpace(binding.Profile) == "" {
+			return nil, fmt.Errorf("bindings file contains an invalid entry")
+		}
+		if _, duplicate := seen[binding.Project]; duplicate {
+			return nil, fmt.Errorf("bindings file contains a duplicate project")
+		}
+		seen[binding.Project] = struct{}{}
 	}
 	sort.Slice(bindings, func(i, j int) bool { return bindings[i].Project < bindings[j].Project })
 	return bindings, nil
@@ -167,6 +192,13 @@ func (s Store) write(bindings []Binding) error {
 	dir := filepath.Dir(s.Path)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
+	}
+	info, err := os.Stat(dir)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || info.Mode().Perm()&0077 != 0 {
+		return fmt.Errorf("bindings directory permissions are too broad; expected 0700")
 	}
 	file, err := os.CreateTemp(dir, ".bindings-*")
 	if err != nil {
