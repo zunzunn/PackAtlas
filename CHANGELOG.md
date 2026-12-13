@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0 — 2026-12-13
+
+- Discover project-local Composer packages and preview their removal.
+- Generate a searchable, self-contained HTML dependency report.
+- Check whether required direct dependencies are installed locally, with JSON output and a failing exit code for missing packages.
+- Measure local dependency directories and preview or delete one with an explicit `--yes`.
+- Make tagged release builds run tests and `go vet` before publishing archives.
+
 ## v0.2.0 — 2026-12-13
 
 - Add `info` to combine project declarations with local and global installations, including JSON output.

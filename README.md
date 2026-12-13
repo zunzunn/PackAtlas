@@ -70,7 +70,7 @@ Python `requirements.txt` scans follow nested `-r` includes inside the scanned r
 
 `check` compares directly declared Node, Python, and Composer packages with detected local installations. It exits with status 1 when required packages are missing. Development and optional packages are reported separately; Yarn Plug'n'Play projects are marked unverified because they have no ordinary `node_modules` tree.
 
-`space` measures on-disk `node_modules`, `.venv`/`venv`, Composer `vendor`, and Rust `target` directories without following symlinks or deleting files.
+`space` sums file sizes in `node_modules`, `.venv`/`venv`, Composer `vendor`, and Rust `target` directories without following symlinks or deleting files. Shared hardlinks and sparse files mean the displayed size is not necessarily the space you would recover by deleting a directory.
 
 `clean` previews one project-local dependency directory and deletes it only with `--yes`. It accepts only the directory kinds measured by `space` and requires a matching project manifest in that directory. This removes the installation directory, not the project's dependency declarations.
 
