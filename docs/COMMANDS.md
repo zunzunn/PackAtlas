@@ -28,7 +28,7 @@ Run `packatlas help <command>` or `packatlas <command> --help` for a short comma
 
 | Command | Result |
 | --- | --- |
-| `packatlas installed [--json]` | Packages reported by global package manager CLIs. |
+| `packatlas installed [--json] [--manager NAME] [--search TEXT]` | Packages reported by global package manager CLIs, optionally filtered. |
 | `packatlas local [directory\|--all] [--json]` | Installed top-level Node and Python packages found in projects. |
 | `packatlas remove <manager> <package> [directory]` | Preview a global uninstall command and known project references. |
 | `packatlas remove <manager> <package> <directory> --yes` | Run the command if the scanned directory has no matching declaration. |

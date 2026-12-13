@@ -88,7 +88,7 @@ func commandHelp(name string) int {
 		"search":    "search <text> [directory|--all] [--json] — search package names",
 		"info":      "info <package> [directory|--all] [--json] — combine declarations and installations",
 		"drift":     "drift [directory|--all] — compare declared versions",
-		"installed": "installed [--json] — inspect global package managers",
+		"installed": "installed [--json] [--manager NAME] [--search TEXT] — inspect global packages",
 		"local":     "local [directory|--all] [--json] — inspect project-local packages",
 		"remove":    "remove <manager> <package> [directory] [--yes] — preview or run global removal",
 		"check":     "check [directory|--all] [--json] — check local direct installations",
@@ -121,7 +121,7 @@ Usage:
   packatlas drift [directory|--all]     Show conflicting declared versions
   packatlas roots help                  Manage saved scan directories
   packatlas env help                    Manage local environment profiles
-  packatlas installed [--json]          List globally installed packages
+  packatlas installed [--json] [--manager NAME] [--search TEXT]  List global packages
   packatlas local [directory|--all] [--json]  List project-local installations
   packatlas local remove <npm|python|php> <package> <project-dir> [--yes]
   packatlas remove <manager> <name> [directory] [--yes]  Preview or run removal

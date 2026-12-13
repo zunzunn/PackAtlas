@@ -14,13 +14,32 @@ import (
 )
 
 func installedCommand(args []string) int {
-	if len(args) > 1 || len(args) == 1 && args[0] != "--json" {
-		return fail(fmt.Errorf("usage: packatlas installed [--json]"))
+	jsonOutput := false
+	manager, query := "", ""
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--json":
+			jsonOutput = true
+		case "--manager":
+			if manager != "" || i+1 >= len(args) {
+				return fail(fmt.Errorf("usage: packatlas installed [--json] [--manager NAME] [--search TEXT]"))
+			}
+			i++
+			manager = args[i]
+		case "--search":
+			if query != "" || i+1 >= len(args) {
+				return fail(fmt.Errorf("usage: packatlas installed [--json] [--manager NAME] [--search TEXT]"))
+			}
+			i++
+			query = args[i]
+		default:
+			return fail(fmt.Errorf("invalid installed argument: %s", args[i]))
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
-	result := inventory.List(ctx)
-	if len(args) == 1 {
+	result := filterInventory(inventory.List(ctx), manager, query)
+	if jsonOutput {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
 		return envResult(encoder.Encode(result))
@@ -32,6 +51,25 @@ func installedCommand(args []string) int {
 		fmt.Fprintf(os.Stderr, "warning: %s: %s\n", warning.Manager, warning.Message)
 	}
 	return 0
+}
+
+func filterInventory(result inventory.Result, manager, query string) inventory.Result {
+	filtered := inventory.Result{Packages: []inventory.Package{}, Warnings: []inventory.Warning{}}
+	for _, pkg := range result.Packages {
+		if manager != "" && !strings.EqualFold(pkg.Manager, manager) {
+			continue
+		}
+		if query != "" && !strings.Contains(strings.ToLower(pkg.Name), strings.ToLower(query)) {
+			continue
+		}
+		filtered.Packages = append(filtered.Packages, pkg)
+	}
+	for _, warning := range result.Warnings {
+		if manager == "" || strings.EqualFold(warning.Manager, manager) {
+			filtered.Warnings = append(filtered.Warnings, warning)
+		}
+	}
+	return filtered
 }
 
 func removeCommand(args []string) int {
@@ -104,7 +142,7 @@ func removeCommand(args []string) int {
 		return 0
 	}
 	if !plan.SafeToSuggest {
-		return fail(fmt.Errorf("refusing to remove a package referenced by scanned projects"))
+		return fail(fmt.Errorf("refusing to remove %s/%s: %s", target.Manager, target.Name, plan.Reason))
 	}
 	cmd := exec.Command(plan.Command[0], plan.Command[1:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
