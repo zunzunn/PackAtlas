@@ -37,7 +37,7 @@ func parseRequirementsFile(root, path string) ([]Dependency, error) {
 		} else if linked {
 			return fmt.Errorf("requirements include is symlinked: %s", rel)
 		}
-		data, err := os.ReadFile(path)
+		data, err := readManifest(path)
 		if err != nil {
 			return err
 		}

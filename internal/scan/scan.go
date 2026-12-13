@@ -119,7 +119,7 @@ func Scan(root string) ([]Project, error) {
 			deps, err = parseRequirementsFile(root, path)
 		} else {
 			var data []byte
-			data, err = os.ReadFile(path)
+			data, err = readManifest(path)
 			if err == nil {
 				deps, err = p.parse(data)
 			}
