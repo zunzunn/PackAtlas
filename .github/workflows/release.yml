@@ -16,6 +16,10 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Verify source
+        run: |
+          go test ./...
+          go vet ./...
       - name: Build archives
         env:
           TAG: ${{ github.ref_name }}
