@@ -49,6 +49,7 @@ packatlas find react ~/code
 packatlas info react ~/code
 packatlas info react ~/code --json
 packatlas report ~/code --out dependency-report.html
+packatlas check ~/code
 packatlas drift ~/code
 
 # Save locations once, then search all of them:
@@ -64,6 +65,8 @@ Python `requirements.txt` scans follow nested `-r` includes inside the scanned r
 `drift` reports packages with different declared version strings across projects in the same ecosystem; Maven and Gradle coordinates are compared together. It does not resolve version ranges or claim the installed versions differ.
 
 `report` writes a searchable, self-contained HTML file with declarations and detected local versions. It refuses to overwrite an existing file and does not include environment profile values.
+
+`check` compares directly declared Node, Python, and Composer packages with detected local installations. It exits with status 1 when required packages are missing. Development and optional packages are reported separately; Yarn Plug'n'Play projects are marked unverified because they have no ordinary `node_modules` tree.
 
 `packatlas roots list` shows saved scan directories; `packatlas roots remove <directory>` removes one. `--all` scans the saved roots in order. Stale or unreadable roots produce an error so a partial result is never mistaken for a complete map.
 
