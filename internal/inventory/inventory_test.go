@@ -191,3 +191,33 @@ func TestMalformedHomebrewEntryIsWarning(t *testing.T) {
 		t.Fatalf("warnings=%#v", got.Warnings)
 	}
 }
+
+func TestCorePythonPackagingToolsAreNotSuggestedForRemoval(t *testing.T) {
+	for _, name := range []string{"pip", "Setuptools", "wheel"} {
+		plan, err := PlanRemoval(Package{Manager: "pip", Name: name}, nil)
+		if err != nil || plan.SafeToSuggest || !strings.Contains(plan.Reason, "core Python") {
+			t.Fatalf("name=%s plan=%#v err=%v", name, plan, err)
+		}
+	}
+}
+
+func TestHomebrewPlanMentionsDependents(t *testing.T) {
+	plan, err := PlanRemoval(Package{Manager: "brew-formula", Name: "python@3.13"}, nil)
+	if err != nil || !strings.Contains(plan.Reason, "Homebrew dependents") {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+}
+
+func TestHomebrewParserMultipleVersions(t *testing.T) {
+	got, err := parseBrewFormula([]byte("openssl@3 3.5.0 3.5.1\n"))
+	if err != nil || len(got) != 1 || got[0].Version != "3.5.0, 3.5.1" {
+		t.Fatalf("packages=%#v err=%v", got, err)
+	}
+}
+
+func TestPipParserIgnoresEditableLocationField(t *testing.T) {
+	got, err := parsePIP([]byte(`[{"name":"sample","version":"1.0","editable_project_location":"/work/sample"}]`))
+	if err != nil || len(got) != 1 || got[0].Name != "sample" {
+		t.Fatalf("packages=%#v err=%v", got, err)
+	}
+}

@@ -77,8 +77,21 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 		plan.Reason = "referenced by scanned projects"
 		return plan, nil
 	}
+	// Removing pip itself can leave the selected Python interpreter unable to
+	// manage its own packages. These are infrastructure rather than ordinary
+	// application dependencies.
+	if pkg.Manager == "pip" {
+		switch strings.ToLower(pkg.Name) {
+		case "pip", "setuptools", "wheel":
+			plan.Reason = "core Python packaging tool; remove it with the Python environment manager instead"
+			return plan, nil
+		}
+	}
 	plan.SafeToSuggest = true
 	plan.Reason = "no references found in scanned projects; other projects and system dependencies may still use this package"
+	if pkg.Manager == "brew-formula" || pkg.Manager == "brew-cask" {
+		plan.Reason += "; check Homebrew dependents before removal"
+	}
 	return plan, nil
 }
 
