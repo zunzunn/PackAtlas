@@ -43,6 +43,10 @@ The global removal check only sees declarations under the directory you pass. Re
 | `packatlas env create <profile>` | Create an empty profile. |
 | `packatlas env clone <source> <new-profile>` | Copy a profile without overwriting another. |
 | `packatlas env rename <old> <new>` | Rename a profile without overwriting another. |
+| `packatlas env bind <profile> <project-dir>` | Associate a profile with a project directory. |
+| `packatlas env binding <project-dir>` | Show the profile bound to one project. |
+| `packatlas env bindings` | List all project associations. |
+| `packatlas env unbind <project-dir>` | Remove a project association. |
 | `packatlas env keys <profile>` | List variable names without values. |
 | `packatlas env set <profile> <KEY> --stdin` | Read a value from standard input. |
 | `packatlas env get <profile> <KEY>` | Print one value. |
@@ -53,6 +57,7 @@ The global removal check only sees declarations under the directory you pass. Re
 | `packatlas env export <profile> --to <file>` | Write a private dotenv file, refusing overwrite. |
 | `packatlas env export <profile>` | Print dotenv content to standard output. |
 | `packatlas env run <profile> -- <command> [args...]` | Run a child process with profile values. |
+| `packatlas env run --project <dir> -- <command> [args...]` | Run from a project directory with its bound profile. |
 | `packatlas env delete <profile> --yes` | Delete a profile. |
 
 Profile values are plaintext at rest in owner-only files. `env get` and `env export` print values by design.
