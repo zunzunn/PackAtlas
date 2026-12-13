@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.2.0 — 2026-12-13
+
+- Add `info` to combine project declarations with local and global installations, including JSON output.
+- Scan NuGet `.csproj`, Deno import maps, Dart `pubspec.yaml`, Gradle build files, and Python `Pipfile` declarations.
+- Compare Maven and Gradle coordinates together in `drift`.
+- Discover globally installed .NET and Dart tools.
+- Read pnpm package links when they resolve inside the project's own `node_modules` tree.
+- Rename environment profiles and inspect extra keys against an example file.
+- Add a full command reference and tighten generated-directory scanning.
+
 ## v0.1.0 — 2026-12-13
 
 - Scan project manifests in npm, Python, Go, Rust, Ruby, PHP, and Maven projects.
