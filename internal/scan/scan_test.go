@@ -159,3 +159,17 @@ func TestScanAcceptsSymlinkedRoot(t *testing.T) {
 		t.Fatalf("projects=%#v", projects)
 	}
 }
+
+func TestScanReadsRequirementsIn(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "requirements.in"), []byte("requests>=2\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	projects, err := Scan(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(projects) != 1 || projects[0].Manifest != "requirements.in" || len(projects[0].Dependencies) != 1 || projects[0].Dependencies[0].Name != "requests" {
+		t.Fatalf("projects=%#v", projects)
+	}
+}

@@ -60,7 +60,7 @@ packatlas roots add ~/work
 packatlas find react --all
 ```
 
-The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`, `Pipfile`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, `pom.xml`, Gradle `build.gradle`/`build.gradle.kts`, `.csproj`, Deno `deno.json`/`deno.jsonc`, and Dart `pubspec.yaml`. It reports declarations, not the full resolved dependency tree. Gradle scanning recognizes literal Maven coordinates; computed expressions and version catalogs are not evaluated. It skips common generated directories and never follows symlinks.
+The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`/`requirements.in`, `Pipfile`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, `pom.xml`, Gradle `build.gradle`/`build.gradle.kts`, `.csproj`, Deno `deno.json`/`deno.jsonc`, and Dart `pubspec.yaml`. It reports declarations, not the full resolved dependency tree. Gradle scanning recognizes literal Maven coordinates; computed expressions and version catalogs are not evaluated. It skips common generated directories and never follows symlinks.
 
 Python `requirements.txt` scans follow nested `-r` includes inside the scanned root. Cycles, missing includes, symlinked includes, and paths outside the root produce an error.
 

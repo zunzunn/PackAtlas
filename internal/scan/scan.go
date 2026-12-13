@@ -37,6 +37,7 @@ var parsers = map[string]parser{
 	"package.json":     {"npm", parsePackageJSON},
 	"pyproject.toml":   {"python", parsePyproject},
 	"requirements.txt": {"python", parseRequirements},
+	"requirements.in":  {"python", parseRequirements},
 	"Pipfile":          {"python", parsePipfile},
 	"go.mod":           {"go", parseGoMod},
 	"Cargo.toml":       {"rust", parseCargo},
@@ -107,7 +108,7 @@ func Scan(root string) ([]Project, error) {
 			return nil
 		}
 		var deps []Dependency
-		if entry.Name() == "requirements.txt" {
+		if entry.Name() == "requirements.txt" || entry.Name() == "requirements.in" {
 			deps, err = parseRequirementsFile(root, path)
 		} else {
 			var data []byte
