@@ -42,6 +42,8 @@ var parsers = map[string]parser{
 	"Gemfile":          {"ruby", parseGemfile},
 	"composer.json":    {"php", parseComposer},
 	"pom.xml":          {"maven", parsePom},
+	"deno.json":        {"deno", parseDeno},
+	"deno.jsonc":       {"deno", parseDeno},
 }
 
 func parserFor(name string) (parser, bool) {
