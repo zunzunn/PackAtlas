@@ -21,13 +21,13 @@ func installedCommand(args []string) int {
 		case "--json":
 			jsonOutput = true
 		case "--manager":
-			if manager != "" || i+1 >= len(args) {
+			if manager != "" || i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
 				return fail(fmt.Errorf("usage: packatlas installed [--json] [--manager NAME] [--search TEXT]"))
 			}
 			i++
 			manager = args[i]
 		case "--search":
-			if query != "" || i+1 >= len(args) {
+			if query != "" || i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
 				return fail(fmt.Errorf("usage: packatlas installed [--json] [--manager NAME] [--search TEXT]"))
 			}
 			i++
