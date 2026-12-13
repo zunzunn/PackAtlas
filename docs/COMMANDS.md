@@ -48,7 +48,7 @@ The global removal check only sees declarations under the directory you pass. Re
 | `packatlas env rename <old> <new>` | Rename a profile without overwriting another. |
 | `packatlas env bind <profile> <project-dir>` | Associate a profile with a project directory. |
 | `packatlas env binding <project-dir>` | Show the profile bound to one project. |
-| `packatlas env bindings` | List all project associations. |
+| `packatlas env bindings [--stale]` | List project associations, or only those whose directories are gone. |
 | `packatlas env unbind <project-dir>` | Remove a project association. |
 | `packatlas env keys <profile>` | List variable names without values. |
 | `packatlas env set <profile> <KEY> --stdin` | Read a value from standard input. |

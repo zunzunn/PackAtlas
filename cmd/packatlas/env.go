@@ -96,14 +96,19 @@ func envCommand(args []string) int {
 		}
 		fmt.Println(profile)
 	case "bindings":
-		if len(args) != 1 {
+		if len(args) != 1 && !(len(args) == 2 && args[1] == "--stale") {
 			return envUsageError()
 		}
 		bindingStore, err := bindings.Default()
 		if err != nil {
 			return fail(err)
 		}
-		list, err := bindingStore.List()
+		var list []bindings.Binding
+		if len(args) == 2 {
+			list, err = bindingStore.Stale()
+		} else {
+			list, err = bindingStore.List()
+		}
 		if err != nil {
 			return fail(err)
 		}
@@ -348,7 +353,7 @@ func envUsage() {
   packatlas env rename <old-profile> <new-profile>
   packatlas env bind <profile> <project-dir>
   packatlas env binding <project-dir>
-  packatlas env bindings
+  packatlas env bindings [--stale]
   packatlas env unbind <project-dir>
   packatlas env diff <profile> <profile>
   packatlas env keys <profile>

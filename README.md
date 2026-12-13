@@ -119,7 +119,7 @@ packatlas env export my-app --to .env
 
 `env set` reads values from standard input so they do not appear as command arguments in shell history. `env keys` and `env diff` show names and statuses without values. `env check --extra` also shows profile keys absent from the example file. `env get` and `env export` deliberately print values, so use them with care. `env import my-app .env` adds keys from an existing dotenv file without replacing existing keys. `env delete my-app --yes` removes a profile.
 
-`env bind` associates a profile with a project directory in your user configuration. `env run --project` runs from that directory using the bound profile. `env bindings` lists associations; `env unbind <directory>` removes one. Renaming or deleting a profile updates its saved bindings.
+`env bind` associates a profile with a project directory in your user configuration. `env run --project` runs from that directory using the bound profile. `env bindings` lists associations; `env bindings --stale` shows projects whose directories are gone; `env unbind <directory>` removes one. Renaming or deleting a profile updates its saved bindings.
 
 Profiles live in your user configuration directory under `packatlas/envs`, with a private directory and owner-only files. **Values are stored as plaintext, not encrypted.** Use your operating system's disk encryption and avoid storing high-value production credentials here. Exports created with `--to` refuse to overwrite existing files.
 
