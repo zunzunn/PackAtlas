@@ -8,6 +8,8 @@
 
 PackAtlas is a local, open source CLI for developers working across languages and package managers. It reads project manifests without running installs, shows globally installed developer packages, and helps you inspect a removal before you run a package manager command yourself.
 
+Try the [polyglot example](examples/polyglot/README.md) to explore the CLI without installing sample dependencies.
+
 ```text
 $ packatlas find react ~/code
 web/admin  [npm]  ^18.3.0
