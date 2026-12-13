@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.0 — 2026-12-14
+
+- Scan Julia `Project.toml`, R `DESCRIPTION`, and literal remote Swift `Package.swift` dependencies.
+- Discover globally installed Bun packages and filter `installed` by manager or package name.
+- Add JSON output to exact package lookup with `find --json`.
+- Show stale environment bindings and reject profile values containing NUL bytes.
+- Harden removal planning and environment storage validation.
+
 ## v0.4.0 — 2026-12-13
 
 - Scan Python `requirements.in` and `setup.cfg`, plus C++ vcpkg and Conan manifests.
