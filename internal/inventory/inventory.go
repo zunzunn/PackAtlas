@@ -72,6 +72,7 @@ func (i Inspector) List(ctx context.Context) Result {
 		{"uv", "uv", []string{"tool", "list"}, parseUVTools},
 		{"dotnet", "dotnet", []string{"tool", "list", "--global"}, parseDotnetTools},
 		{"dart", "dart", []string{"pub", "global", "list"}, parseDartGlobal},
+		{"bun", "bun", []string{"pm", "ls", "-g"}, parseBunGlobal},
 		{"cargo", "cargo", []string{"install", "--list"}, parseCargo},
 		{"gem", "gem", []string{"list", "--local"}, parseGem},
 		{"composer", "composer", []string{"global", "show", "--format=json"}, parseComposer},

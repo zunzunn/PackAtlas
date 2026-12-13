@@ -64,6 +64,8 @@ func PlanRemoval(pkg Package, usages []Usage) (RemovalPlan, error) {
 		plan.Command = []string{"dotnet", "tool", "uninstall", "--global", pkg.Name}
 	case "dart":
 		plan.Command = []string{"dart", "pub", "global", "deactivate", pkg.Name}
+	case "bun":
+		plan.Command = []string{"bun", "remove", "--global", pkg.Name}
 	case "cargo":
 		plan.Command = []string{"cargo", "uninstall", pkg.Name}
 	case "gem":
@@ -118,7 +120,7 @@ func samePackageName(manager, left, right string) bool {
 
 func sameEcosystem(manager, ecosystem string) bool {
 	switch manager {
-	case "npm", "pnpm", "yarn":
+	case "npm", "pnpm", "yarn", "bun":
 		return ecosystem == "npm" || ecosystem == "node"
 	case "pip", "pipx", "uv":
 		return ecosystem == "python" || ecosystem == "pip"

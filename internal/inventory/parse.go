@@ -248,3 +248,22 @@ func parseDartGlobal(data []byte) ([]Package, error) {
 	}
 	return packages, scanner.Err()
 }
+
+// parseBunGlobal reads the direct-dependency tree from `bun pm ls -g`.
+func parseBunGlobal(data []byte) ([]Package, error) {
+	packages := []Package{}
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || !strings.HasPrefix(line, "├── ") && !strings.HasPrefix(line, "└── ") {
+			continue // heading with global installation path
+		}
+		entry := strings.TrimPrefix(strings.TrimPrefix(line, "├── "), "└── ")
+		at := strings.LastIndexByte(entry, '@')
+		if at <= 0 || at == len(entry)-1 || !validPackageName(entry[:at]) {
+			return nil, fmt.Errorf("unrecognized Bun package entry: %q", line)
+		}
+		packages = append(packages, Package{Manager: "bun", Name: entry[:at], Version: entry[at+1:], Scope: "global"})
+	}
+	return packages, scanner.Err()
+}

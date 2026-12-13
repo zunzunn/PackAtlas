@@ -58,6 +58,7 @@ func TestParsers(t *testing.T) {
 		{"uv", parseUVTools, "black v26.3.1\n- black\n- blackd\n", Package{Manager: "uv", Name: "black", Version: "26.3.1", Scope: "isolated"}},
 		{"dotnet", parseDotnetTools, "Package Id          Version      Commands\n-----------------------------------------\ndotnet-ef           9.0.0        dotnet-ef\n", Package{Manager: "dotnet", Name: "dotnet-ef", Version: "9.0.0", Scope: "global"}},
 		{"dart", parseDartGlobal, "pp_tool 1.0.3\n", Package{Manager: "dart", Name: "pp_tool", Version: "1.0.3", Scope: "global"}},
+		{"bun", parseBunGlobal, "/home/me/.bun/install/global node_modules (1 installed)\n└── @types/node@22.0.0\n", Package{Manager: "bun", Name: "@types/node", Version: "22.0.0", Scope: "global"}},
 		{"cargo", parseCargo, "ripgrep v14.1.0:\n    rg\n", Package{Manager: "cargo", Name: "ripgrep", Version: "14.1.0", Scope: "global"}},
 		{"gem", parseGem, "rake (13.2.1)\n", Package{Manager: "gem", Name: "rake", Version: "13.2.1", Scope: "local"}},
 		{"composer", parseComposer, `{"installed":[{"name":"phpunit/phpunit","version":"11.0"}]}`, Package{Manager: "composer", Name: "phpunit/phpunit", Version: "11.0", Scope: "global"}},
@@ -89,7 +90,7 @@ func TestListPartialResultsAndOrder(t *testing.T) {
 	if len(got.Packages) != 4 {
 		t.Fatalf("packages: %#v", got.Packages)
 	}
-	if len(got.Warnings) != 10 || got.Warnings[0].Manager != "pipx" {
+	if len(got.Warnings) != 11 || got.Warnings[0].Manager != "pipx" {
 		t.Fatalf("warnings: %#v", got.Warnings)
 	}
 	names := []string{}
@@ -147,6 +148,19 @@ func TestDartGlobalRemovalPlan(t *testing.T) {
 	plan, err := PlanRemoval(Package{Manager: "dart", Name: "melos"}, []Usage{{Ecosystem: "dart", Name: "melos", Project: "demo"}})
 	if err != nil || plan.SafeToSuggest || !reflect.DeepEqual(plan.Command, []string{"dart", "pub", "global", "deactivate", "melos"}) {
 		t.Fatalf("plan=%#v, err=%v", plan, err)
+	}
+}
+
+func TestBunGlobalRemovalPlan(t *testing.T) {
+	plan, err := PlanRemoval(Package{Manager: "bun", Name: "typescript"}, []Usage{{Ecosystem: "npm", Name: "typescript", Project: "demo"}})
+	if err != nil || plan.SafeToSuggest || !reflect.DeepEqual(plan.Command, []string{"bun", "remove", "--global", "typescript"}) {
+		t.Fatalf("plan=%#v, err=%v", plan, err)
+	}
+}
+
+func TestBunGlobalRejectsMalformedTreeEntry(t *testing.T) {
+	if _, err := parseBunGlobal([]byte("/global node_modules\n└── malformed\n")); err == nil {
+		t.Fatal("expected malformed entry error")
 	}
 }
 
