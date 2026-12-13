@@ -51,6 +51,7 @@ packatlas info react ~/code --json
 packatlas report ~/code --out dependency-report.html
 packatlas check ~/code
 packatlas space ~/code
+packatlas clean ~/code/my-app node_modules
 packatlas drift ~/code
 
 # Save locations once, then search all of them:
@@ -70,6 +71,8 @@ Python `requirements.txt` scans follow nested `-r` includes inside the scanned r
 `check` compares directly declared Node, Python, and Composer packages with detected local installations. It exits with status 1 when required packages are missing. Development and optional packages are reported separately; Yarn Plug'n'Play projects are marked unverified because they have no ordinary `node_modules` tree.
 
 `space` measures on-disk `node_modules`, `.venv`/`venv`, Composer `vendor`, and Rust `target` directories without following symlinks or deleting files.
+
+`clean` previews one project-local dependency directory and deletes it only with `--yes`. It accepts only the directory kinds measured by `space` and requires a matching project manifest in that directory. This removes the installation directory, not the project's dependency declarations.
 
 `packatlas roots list` shows saved scan directories; `packatlas roots remove <directory>` removes one. `--all` scans the saved roots in order. Stale or unreadable roots produce an error so a partial result is never mistaken for a complete map.
 
