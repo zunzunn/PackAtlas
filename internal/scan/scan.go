@@ -50,6 +50,8 @@ var parsers = map[string]parser{
 	"pubspec.yaml":     {"dart", parsePubspec},
 	"build.gradle":     {"gradle", parseGradle},
 	"build.gradle.kts": {"gradle", parseGradle},
+	"vcpkg.json":       {"vcpkg", parseVcpkg},
+	"conanfile.txt":    {"conan", parseConan},
 }
 
 func parserFor(name string) (parser, bool) {
@@ -70,6 +72,7 @@ var skippedDirs = map[string]bool{
 	".gradle": true, ".idea": true, ".dart_tool": true, "Pods": true,
 	"coverage": true, ".mypy_cache": true, ".pytest_cache": true,
 	"obj": true, "bin": true,
+	"vcpkg_installed": true,
 }
 
 // Scan walks root and reports supported manifest files in stable path order.
