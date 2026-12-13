@@ -50,6 +50,7 @@ var parsers = map[string]parser{
 	"pubspec.yaml":     {"dart", parsePubspec},
 	"Project.toml":     {"julia", parseJuliaProject},
 	"DESCRIPTION":      {"r", parseRDescription},
+	"Package.swift":    {"swift", parseSwiftPackage},
 	"build.gradle":     {"gradle", parseGradle},
 	"build.gradle.kts": {"gradle", parseGradle},
 	"vcpkg.json":       {"vcpkg", parseVcpkg},
