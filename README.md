@@ -50,7 +50,7 @@ packatlas roots add ~/work
 packatlas find react --all
 ```
 
-The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, `pom.xml`, `.csproj`, and Deno `deno.json`/`deno.jsonc`. It reports declarations, not the full resolved dependency tree. It skips common generated directories and never follows symlinks.
+The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, `pom.xml`, `.csproj`, Deno `deno.json`/`deno.jsonc`, and Dart `pubspec.yaml`. It reports declarations, not the full resolved dependency tree. It skips common generated directories and never follows symlinks.
 
 Python `requirements.txt` scans follow nested `-r` includes inside the scanned root. Cycles, missing includes, symlinked includes, and paths outside the root produce an error.
 
