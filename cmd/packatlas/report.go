@@ -58,11 +58,11 @@ func reportCommand(args []string) int {
 	data := reportData{Root: root, Manifests: len(projects), LocalPackages: len(packages), Rows: []reportRow{}}
 	installed := make(map[string]string, len(packages))
 	for _, pkg := range packages {
-		installed[reportPackageKey(pkg.Project, pkg.Ecosystem, pkg.Name)] = pkg.Version
+		installed[projectPackageKey(pkg.Project, pkg.Ecosystem, pkg.Name)] = pkg.Version
 	}
 	for _, project := range projects {
 		for _, dependency := range project.Dependencies {
-			row := reportRow{Project: project.Manifest, Ecosystem: project.Ecosystem, Name: dependency.Name, Constraint: dependency.Version, Group: dependency.Group, Installed: installed[reportPackageKey(project.Path, project.Ecosystem, dependency.Name)]}
+			row := reportRow{Project: project.Manifest, Ecosystem: project.Ecosystem, Name: dependency.Name, Constraint: dependency.Version, Group: dependency.Group, Installed: installed[projectPackageKey(project.Path, project.Ecosystem, dependency.Name)]}
 			data.Rows = append(data.Rows, row)
 		}
 	}
@@ -97,7 +97,7 @@ func reportCommand(args []string) int {
 	return 0
 }
 
-func reportPackageKey(project, ecosystem, name string) string {
+func projectPackageKey(project, ecosystem, name string) string {
 	name = strings.ToLower(name)
 	if ecosystem == "python" {
 		name = pythonSeparator.ReplaceAllString(name, "-")
