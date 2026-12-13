@@ -1,5 +1,9 @@
 # PackAtlas
 
+[![CI](https://github.com/zunzunn/PackAtlas/actions/workflows/ci.yml/badge.svg)](https://github.com/zunzunn/PackAtlas/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/zunzunn/PackAtlas)](https://github.com/zunzunn/PackAtlas/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **See which projects use a dependency. Keep local environment profiles in one place.**
 
 PackAtlas is a local, open source CLI for developers working across languages and package managers. It reads project manifests without running installs, shows globally installed developer packages, and helps you inspect a removal before you run a package manager command yourself.
@@ -108,6 +112,8 @@ go build ./cmd/packatlas
 ```
 
 PackAtlas uses the Go standard library. Contributions for additional manifest formats and package managers are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+See the [command reference](docs/COMMANDS.md) for all options and exit codes.
 
 ## License
 
