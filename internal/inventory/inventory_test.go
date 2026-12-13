@@ -16,6 +16,25 @@ type fakeRunner struct {
 
 type slowRunner struct{}
 
+type partialNPMRunner struct{}
+
+func (partialNPMRunner) Run(_ context.Context, name string, args ...string) ([]byte, error) {
+	if name == "npm" {
+		return []byte(`{"dependencies":{"typescript":{"version":"5.0.0"}}}`), errors.New("exit status 1")
+	}
+	return nil, errors.New("not installed")
+}
+
+func TestListKeepsNPMResultsOnNonzeroExit(t *testing.T) {
+	got := Inspector{Runner: partialNPMRunner{}}.List(context.Background())
+	if len(got.Packages) != 1 || got.Packages[0].Name != "typescript" {
+		t.Fatalf("packages=%#v", got.Packages)
+	}
+	if len(got.Warnings) == 0 || got.Warnings[0].Manager != "npm" || !strings.Contains(got.Warnings[0].Message, "incomplete") {
+		t.Fatalf("warnings=%#v", got.Warnings)
+	}
+}
+
 func (slowRunner) Run(ctx context.Context, _ string, _ ...string) ([]byte, error) {
 	select {
 	case <-time.After(100 * time.Millisecond):

@@ -105,6 +105,15 @@ func (i Inspector) List(ctx context.Context) Result {
 				if timedOut {
 					message = "timed out"
 				}
+				// npm list can exit nonzero for an invalid or missing dependency
+				// while still printing a useful JSON inventory. Keep that partial
+				// inventory, but surface the nonzero status to the caller.
+				if p.manager == "npm" && !timedOut && len(output) > 0 {
+					if packages, parseErr := p.parse(output); parseErr == nil {
+						replies[idx] <- probeResult{packages: packages, warning: &Warning{Manager: p.manager, Message: "package manager exited with an error; inventory may be incomplete: " + message}}
+						return
+					}
+				}
 				replies[idx] <- probeResult{warning: &Warning{Manager: p.manager, Message: message}}
 				return
 			}
