@@ -83,7 +83,7 @@ func commandHelp(name string) int {
 	}
 	commands := map[string]string{
 		"scan":      "scan [directory|--all] [--json] — discover project manifests",
-		"deps":      "deps [directory|--all] — list declared dependencies",
+		"deps":      "deps [directory|--all] [--json] — list declared dependencies",
 		"find":      "find <package> [directory|--all] [--json] — find exact package declarations",
 		"search":    "search <text> [directory|--all] [--json] — search package names",
 		"info":      "info <package> [directory|--all] [--json] — combine declarations and installations",
@@ -117,7 +117,7 @@ Usage:
   packatlas check [directory|--all] [--json]  Check local direct installations
   packatlas space [directory|--all] [--json]  Measure local dependency storage
   packatlas clean <project-dir> <kind> [--yes]  Preview or delete local dependency directory
-  packatlas deps [directory|--all]      List declared dependencies by project
+  packatlas deps [directory|--all] [--json]  List declared dependencies by project
   packatlas drift [directory|--all]     Show conflicting declared versions
   packatlas roots help                  Manage saved scan directories
   packatlas env help                    Manage local environment profiles
@@ -200,16 +200,18 @@ func findCommand(args []string) int {
 }
 
 func depsCommand(args []string) int {
-	if len(args) > 1 {
-		return fail(errors.New("usage: packatlas deps [directory]"))
-	}
-	root := "."
-	if len(args) == 1 {
-		root = args[0]
+	root, jsonOutput, err := scanArgs(args)
+	if err != nil {
+		return fail(err)
 	}
 	projects, err := scanProjects(root)
 	if err != nil {
 		return fail(err)
+	}
+	if jsonOutput {
+		encoder := json.NewEncoder(os.Stdout)
+		encoder.SetIndent("", "  ")
+		return envResult(encoder.Encode(projects))
 	}
 	for _, project := range projects {
 		fmt.Printf("%s [%s]\n", project.Manifest, project.Ecosystem)

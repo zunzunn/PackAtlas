@@ -47,6 +47,7 @@ Alternatively, run it from the checkout with `go run ./cmd/packatlas`.
 packatlas scan ~/code
 packatlas scan ~/code --json
 packatlas deps ~/code
+packatlas deps ~/code --json
 packatlas find react ~/code
 packatlas find react ~/code --json
 packatlas search auth ~/code
