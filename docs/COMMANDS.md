@@ -12,6 +12,7 @@ PackAtlas runs locally. `directory` defaults to the current directory. Commands 
 | `packatlas info <package> [directory\|--all] [--json]` | Declarations plus local and global installations. |
 | `packatlas report [directory\|--all] --out <file.html>` | A searchable local HTML dependency report. |
 | `packatlas check [directory\|--all] [--json]` | Direct package installation status; exits 1 when required packages are missing. |
+| `packatlas space [directory\|--all] [--json]` | Size of local dependency directories, largest first. |
 | `packatlas drift [directory\|--all]` | Packages with different declared version strings. |
 | `packatlas roots add <directory>` | Save a directory for `--all` scans. |
 | `packatlas roots list` | Show saved directories. |
