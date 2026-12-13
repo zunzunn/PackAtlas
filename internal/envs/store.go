@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 var (
@@ -59,6 +60,9 @@ func validateValue(value string) error {
 	if strings.IndexByte(value, 0) >= 0 {
 		return fmt.Errorf("environment variable value contains a NUL byte")
 	}
+	if !utf8.ValidString(value) {
+		return fmt.Errorf("environment variable value is not valid UTF-8")
+	}
 	return nil
 }
 
@@ -94,6 +98,9 @@ func (s Store) read(name string) (map[string]string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
+	}
+	if !utf8.Valid(data) {
+		return nil, fmt.Errorf("profile contains invalid UTF-8")
 	}
 	var values map[string]string
 	if err := json.Unmarshal(data, &values); err != nil {

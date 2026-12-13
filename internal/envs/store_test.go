@@ -301,3 +301,39 @@ func TestRejectsNULValuesWithoutChangingProfile(t *testing.T) {
 		t.Fatal("read profile with NUL value")
 	}
 }
+
+func TestRejectsInvalidUTF8WithoutChangingProfile(t *testing.T) {
+	dir := t.TempDir()
+	s := NewStore(filepath.Join(dir, "profiles"))
+	if err := s.Create("dev"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("dev", "KEEP", "original"); err != nil {
+		t.Fatal(err)
+	}
+	invalid := string([]byte{'a', 0xff, 'b'})
+	if err := s.Set("dev", "BAD", invalid); err == nil {
+		t.Fatal("accepted invalid UTF-8 in Set")
+	}
+	input := filepath.Join(dir, "input.env")
+	if err := os.WriteFile(input, []byte("NEW="+invalid+"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ImportDotenv("dev", input, false); err == nil {
+		t.Fatal("accepted invalid UTF-8 in import")
+	}
+	value, ok, err := s.Get("dev", "KEEP")
+	if err != nil || !ok || value != "original" {
+		t.Fatalf("existing value changed: %q, %v, %v", value, ok, err)
+	}
+	keys, err := s.Keys("dev")
+	if err != nil || !reflect.DeepEqual(keys, []string{"KEEP"}) {
+		t.Fatalf("profile keys changed: %v, %v", keys, err)
+	}
+	if err := os.WriteFile(filepath.Join(s.Dir, "dev.json"), append([]byte(`{"BAD":"`), append([]byte(invalid), []byte(`"}`)...)...), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Keys("dev"); err == nil {
+		t.Fatal("read profile with invalid UTF-8")
+	}
+}
