@@ -14,7 +14,7 @@ import (
 
 func localRemoveCommand(args []string) int {
 	if len(args) != 3 && !(len(args) == 4 && args[3] == "--yes") {
-		return fail(errors.New("usage: packatlas local remove <npm|python> <package> <project-dir> [--yes]"))
+		return fail(errors.New("usage: packatlas local remove <npm|python|php> <package> <project-dir> [--yes]"))
 	}
 	projectDir, err := filepath.Abs(args[2])
 	if err != nil {
@@ -50,8 +50,8 @@ func localRemoveCommand(args []string) int {
 }
 
 func planLocalRemoval(dir, ecosystem, name string, projects []scan.Project, packages []local.Package) ([]string, error) {
-	if ecosystem != "npm" && ecosystem != "python" {
-		return nil, errors.New("local removal supports npm and python")
+	if ecosystem != "npm" && ecosystem != "python" && ecosystem != "php" {
+		return nil, errors.New("local removal supports npm, python, and php")
 	}
 	if name == "" || strings.HasPrefix(name, "-") || strings.ContainsAny(name, " \t\r\n") {
 		return nil, errors.New("invalid package name")
@@ -87,6 +87,9 @@ func planLocalRemoval(dir, ecosystem, name string, projects []scan.Project, pack
 			return []string{"yarn", "remove", name}, nil
 		}
 		return []string{"npm", "uninstall", name}, nil
+	}
+	if ecosystem == "php" {
+		return []string{"composer", "remove", name}, nil
 	}
 	for _, folder := range []string{".venv", "venv"} {
 		if !exists(filepath.Join(dir, folder, "pyvenv.cfg")) {

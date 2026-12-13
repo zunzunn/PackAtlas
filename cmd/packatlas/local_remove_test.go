@@ -33,3 +33,12 @@ func TestPlanLocalRemovalRejectsTransitivePackage(t *testing.T) {
 		t.Fatal("accepted undeclared transitive package")
 	}
 }
+
+func TestPlanLocalComposerRemoval(t *testing.T) {
+	projects := []scan.Project{{Path: ".", Ecosystem: "php", Dependencies: []scan.Dependency{{Name: "monolog/monolog", Direct: true}}}}
+	packages := []local.Package{{Project: ".", Ecosystem: "php", Name: "monolog/monolog", Version: "3.8.0"}}
+	command, err := planLocalRemoval(t.TempDir(), "php", "monolog/monolog", projects, packages)
+	if err != nil || !reflect.DeepEqual(command, []string{"composer", "remove", "monolog/monolog"}) {
+		t.Fatalf("command=%v err=%v", command, err)
+	}
+}
