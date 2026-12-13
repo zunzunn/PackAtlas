@@ -45,6 +45,8 @@ var parsers = map[string]parser{
 	"deno.json":        {"deno", parseDeno},
 	"deno.jsonc":       {"deno", parseDeno},
 	"pubspec.yaml":     {"dart", parsePubspec},
+	"build.gradle":     {"gradle", parseGradle},
+	"build.gradle.kts": {"gradle", parseGradle},
 }
 
 func parserFor(name string) (parser, bool) {
@@ -64,6 +66,7 @@ var skippedDirs = map[string]bool{
 	".next": true, ".cache": true, ".packatlas": true,
 	".gradle": true, ".idea": true, ".dart_tool": true, "Pods": true,
 	"coverage": true, ".mypy_cache": true, ".pytest_cache": true,
+	"obj": true, "bin": true,
 }
 
 // Scan walks root and reports supported manifest files in stable path order.
