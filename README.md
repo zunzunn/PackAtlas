@@ -50,7 +50,7 @@ packatlas roots add ~/work
 packatlas find react --all
 ```
 
-The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, and `pom.xml`. It reports declarations, not the full resolved dependency tree. It skips common generated directories and never follows symlinks.
+The scanner currently reads `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, `pom.xml`, `.csproj`, and Deno `deno.json`/`deno.jsonc`. It reports declarations, not the full resolved dependency tree. It skips common generated directories and never follows symlinks.
 
 Python `requirements.txt` scans follow nested `-r` includes inside the scanned root. Cycles, missing includes, symlinked includes, and paths outside the root produce an error.
 
@@ -71,7 +71,7 @@ packatlas remove npm typescript ~/code
 packatlas remove npm typescript ~/code --yes
 ```
 
-`installed` checks npm, pnpm, Yarn Classic, Python `pip`, `pipx`, and `uv` tools, Cargo, RubyGems, global Composer packages, and Homebrew formulae and casks when their CLIs are available. `local` reads actual top-level packages from Node `node_modules` and Python `.venv` or `venv` directories. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
+`installed` checks npm, pnpm, Yarn Classic, Python `pip`, `pipx`, and `uv` tools, Cargo, RubyGems, global Composer packages, Homebrew formulae and casks, global .NET tools, and Dart global packages when their CLIs are available. `local` reads actual top-level packages from Node `node_modules` and Python `.venv` or `venv` directories. It follows pnpm package links only when they resolve inside the project's own `node_modules` tree. Other ecosystems currently have manifest visibility through `scan` and `deps`, but no local installation probe.
 
 `local remove` previews a package manager command for a directly declared, locally installed package. It detects pnpm and Yarn lockfiles for Node projects and uses the virtual environment's Python for Python projects. Add `--yes` to run it. For Python, uninstalling the package does not edit `requirements.txt` or `pyproject.toml`.
 
@@ -82,16 +82,18 @@ The `remove` command previews a native uninstall command and displays references
 ```sh
 packatlas env create my-app
 packatlas env clone my-app my-app-staging
-packatlas env diff my-app my-app-staging
+packatlas env rename my-app-staging my-app-preview
+packatlas env diff my-app my-app-preview
 packatlas env path
 printf '%s' 'postgres://localhost/app' | packatlas env set my-app DATABASE_URL --stdin
 packatlas env keys my-app
 packatlas env check my-app .env.example
+packatlas env check my-app .env.example --extra
 packatlas env run my-app -- go test ./...
 packatlas env export my-app --to .env
 ```
 
-`env set` reads values from standard input so they do not appear as command arguments in shell history. `env keys` and `env diff` show names and statuses without values. `env get` and `env export` deliberately print values, so use them with care. `env import my-app .env` adds keys from an existing dotenv file without replacing existing keys. `env delete my-app --yes` removes a profile.
+`env set` reads values from standard input so they do not appear as command arguments in shell history. `env keys` and `env diff` show names and statuses without values. `env check --extra` also shows profile keys absent from the example file. `env get` and `env export` deliberately print values, so use them with care. `env import my-app .env` adds keys from an existing dotenv file without replacing existing keys. `env delete my-app --yes` removes a profile.
 
 Profiles live in your user configuration directory under `packatlas/envs`, with a private directory and owner-only files. **Values are stored as plaintext, not encrypted.** Use your operating system's disk encryption and avoid storing high-value production credentials here. Exports created with `--to` refuse to overwrite existing files.
 
