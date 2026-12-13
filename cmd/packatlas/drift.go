@@ -33,7 +33,13 @@ func driftCommand(args []string) int {
 			if project.Ecosystem == "python" {
 				name = pythonSeparator.ReplaceAllString(name, "-")
 			}
-			key := project.Ecosystem + "/" + name
+			ecosystem := project.Ecosystem
+			if ecosystem == "deno" {
+				if _, registry, ok := strings.Cut(dependency.Group, ":"); ok {
+					ecosystem += ":" + registry
+				}
+			}
+			key := ecosystem + "/" + name
 			groups[key] = append(groups[key], driftUse{path: project.Manifest, version: dependency.Version})
 		}
 	}
