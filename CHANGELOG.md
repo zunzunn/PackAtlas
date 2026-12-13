@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0 — 2026-12-13
+
+- Scan Python `requirements.in` and `setup.cfg`, plus C++ vcpkg and Conan manifests.
+- Add a small polyglot example and check it in CI.
+- Bind environment profiles to project directories and run commands using those bindings.
+- Search package names across scanned projects with text or JSON output.
+
 ## v0.3.0 — 2026-12-13
 
 - Discover project-local Composer packages and preview their removal.
