@@ -34,6 +34,9 @@ func driftCommand(args []string) int {
 				name = pythonSeparator.ReplaceAllString(name, "-")
 			}
 			ecosystem := project.Ecosystem
+			if ecosystem == "maven" || ecosystem == "gradle" {
+				ecosystem = "jvm"
+			}
 			if ecosystem == "deno" {
 				if _, registry, ok := strings.Cut(dependency.Group, ":"); ok {
 					ecosystem += ":" + registry
