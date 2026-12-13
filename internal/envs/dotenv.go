@@ -113,6 +113,9 @@ func parseDotenv(data string) (map[string]string, error) {
 		} else {
 			values[key] = raw
 		}
+		if err := validateValue(values[key]); err != nil {
+			return nil, fmt.Errorf("invalid value on line %d: %w", lineNumber, err)
+		}
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, err

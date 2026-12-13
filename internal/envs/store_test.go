@@ -270,3 +270,34 @@ func TestExtraKeysAgainstExample(t *testing.T) {
 		t.Fatal("missing example silently accepted")
 	}
 }
+
+func TestRejectsNULValuesWithoutChangingProfile(t *testing.T) {
+	dir := t.TempDir()
+	s := NewStore(filepath.Join(dir, "profiles"))
+	if err := s.Create("dev"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("dev", "KEEP", "original"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Set("dev", "BAD", "left\x00right"); err == nil {
+		t.Fatal("accepted NUL in Set")
+	}
+	input := filepath.Join(dir, "input.env")
+	if err := os.WriteFile(input, []byte("NEW=good\nBAD=left\x00right\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ImportDotenv("dev", input, false); err == nil {
+		t.Fatal("accepted NUL in import")
+	}
+	keys, err := s.Keys("dev")
+	if err != nil || !reflect.DeepEqual(keys, []string{"KEEP"}) {
+		t.Fatalf("profile changed: keys=%v err=%v", keys, err)
+	}
+	if err := os.WriteFile(filepath.Join(s.Dir, "dev.json"), []byte(`{"BAD":"left\u0000right"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Keys("dev"); err == nil {
+		t.Fatal("read profile with NUL value")
+	}
+}

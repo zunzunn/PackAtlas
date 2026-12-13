@@ -55,6 +55,13 @@ func validateKey(key string) error {
 	return nil
 }
 
+func validateValue(value string) error {
+	if strings.IndexByte(value, 0) >= 0 {
+		return fmt.Errorf("environment variable value contains a NUL byte")
+	}
+	return nil
+}
+
 func (s Store) path(name string) (string, error) {
 	if err := validateProfile(name); err != nil {
 		return "", err
@@ -95,9 +102,12 @@ func (s Store) read(name string) (map[string]string, error) {
 	if values == nil {
 		values = map[string]string{}
 	}
-	for key := range values {
+	for key, value := range values {
 		if err := validateKey(key); err != nil {
 			return nil, err
+		}
+		if err := validateValue(value); err != nil {
+			return nil, fmt.Errorf("invalid value for %s: %w", key, err)
 		}
 	}
 	return values, nil
@@ -173,6 +183,9 @@ func (s Store) Get(name, key string) (string, bool, error) {
 
 func (s Store) Set(name, key, value string) error {
 	if err := validateKey(key); err != nil {
+		return err
+	}
+	if err := validateValue(value); err != nil {
 		return err
 	}
 	values, err := s.read(name)
