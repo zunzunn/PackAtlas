@@ -101,6 +101,30 @@ func (s Store) Get(project string) (string, bool, error) {
 	return "", false, nil
 }
 
+// Stale lists bindings whose project directories no longer exist. It never
+// deletes them, since a removable drive or network mount may be temporary.
+func (s Store) Stale() ([]Binding, error) {
+	bindings, err := s.List()
+	if err != nil {
+		return nil, err
+	}
+	stale := make([]Binding, 0)
+	for _, binding := range bindings {
+		info, err := os.Stat(binding.Project)
+		if errors.Is(err, os.ErrNotExist) {
+			stale = append(stale, binding)
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !info.IsDir() {
+			stale = append(stale, binding)
+		}
+	}
+	return stale, nil
+}
+
 func (s Store) Set(project, profile string) error {
 	project, err := canonical(project)
 	if err != nil {
@@ -123,14 +147,10 @@ func (s Store) Set(project, profile string) error {
 }
 
 func (s Store) Remove(project string) error {
-	project, err := filepath.Abs(project)
+	project, err := canonicalForRemoval(project)
 	if err != nil {
 		return err
 	}
-	if resolved, resolveErr := filepath.EvalSymlinks(project); resolveErr == nil {
-		project = resolved
-	}
-	project = filepath.Clean(project)
 	bindings, err := s.List()
 	if err != nil {
 		return err
@@ -145,6 +165,40 @@ func (s Store) Remove(project string) error {
 		return nil
 	}
 	return s.write(next)
+}
+
+// canonicalForRemoval resolves the longest existing ancestor. This lets a
+// caller unbind a deleted project even when its parent path is a symlink
+// (for example /var pointing to /private/var on macOS).
+func canonicalForRemoval(project string) (string, error) {
+	path, err := filepath.Abs(project)
+	if err != nil {
+		return "", err
+	}
+	path = filepath.Clean(path)
+	absolute := path
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return filepath.Clean(resolved), nil
+	}
+	missing := make([]string, 0)
+	for {
+		parent := filepath.Dir(path)
+		if parent == path {
+			return absolute, nil
+		}
+		missing = append(missing, filepath.Base(path))
+		path = parent
+		resolved, err := filepath.EvalSymlinks(path)
+		if err == nil {
+			for i := len(missing) - 1; i >= 0; i-- {
+				resolved = filepath.Join(resolved, missing[i])
+			}
+			return filepath.Clean(resolved), nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+	}
 }
 
 func (s Store) RenameProfile(oldName, newName string) error {

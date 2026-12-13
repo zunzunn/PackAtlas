@@ -86,3 +86,41 @@ func TestRefusesUnsafeOrCorruptBindingStorage(t *testing.T) {
 		t.Fatal("symlink bindings path accepted")
 	}
 }
+
+func TestStaleBindingsAreReportedWithoutDeletion(t *testing.T) {
+	root := t.TempDir()
+	project := filepath.Join(root, "app")
+	if err := os.Mkdir(project, 0755); err != nil {
+		t.Fatal(err)
+	}
+	s := Store{Path: filepath.Join(root, "config", "bindings.json")}
+	if err := s.Set(project, "dev"); err != nil {
+		t.Fatal(err)
+	}
+	canonicalProject, err := filepath.EvalSymlinks(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale, err := s.Stale()
+	if err != nil || len(stale) != 0 {
+		t.Fatalf("initial stale=%v err=%v", stale, err)
+	}
+	if err := os.Remove(project); err != nil {
+		t.Fatal(err)
+	}
+	stale, err = s.Stale()
+	if err != nil || len(stale) != 1 || stale[0].Project != canonicalProject {
+		t.Fatalf("stale=%v err=%v", stale, err)
+	}
+	all, err := s.List()
+	if err != nil || len(all) != 1 {
+		t.Fatalf("binding was deleted: %v, %v", all, err)
+	}
+	if err := s.Remove(project); err != nil {
+		t.Fatal(err)
+	}
+	stale, err = s.Stale()
+	if err != nil || len(stale) != 0 {
+		t.Fatalf("stale after removal=%v err=%v", stale, err)
+	}
+}
