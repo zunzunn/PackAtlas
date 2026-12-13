@@ -37,6 +37,7 @@ var parsers = map[string]parser{
 	"package.json":     {"npm", parsePackageJSON},
 	"pyproject.toml":   {"python", parsePyproject},
 	"requirements.txt": {"python", parseRequirements},
+	"Pipfile":          {"python", parsePipfile},
 	"go.mod":           {"go", parseGoMod},
 	"Cargo.toml":       {"rust", parseCargo},
 	"Gemfile":          {"ruby", parseGemfile},
