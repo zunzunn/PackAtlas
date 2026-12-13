@@ -42,6 +42,7 @@ packatlas scan ~/code
 packatlas scan ~/code --json
 packatlas deps ~/code
 packatlas find react ~/code
+packatlas info react ~/code
 packatlas drift ~/code
 
 # Save locations once, then search all of them:
